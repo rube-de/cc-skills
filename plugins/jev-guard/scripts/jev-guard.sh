@@ -312,14 +312,11 @@ with_targets() {  # path... — WITH = each path, plus where it really leads whe
 }
 with_targets "${SECRET_DIRS[@]}" && SECRET_DIRS=("${WITH[@]}")
 with_targets "${SECRET_FILES[@]}" && SECRET_FILES=("${WITH[@]}")
-# The public config files next to them stay readable, also when their folder is a link
-# (~/.aws -> /srv/aws), but only as the config file in that same real folder: a config that is
-# itself a link to another file, such as ~/.kube/config or credentials, is not exempt.
+# ~/.ssh/config and ~/.aws/config stay readable, but only as plain files in plain folders. Behind a
+# link they are judged like any other path, so a link can never borrow the exemption.
 PUBLIC_FILES=()
 for f in "$HOME_R/.ssh/config" "$HOME_R/.aws/config"; do
-  [ -L "$f" ] && continue  # a linked config is judged by where it leads, like any other path
-  resolve "${f%/*}"
-  PUBLIC_FILES+=("$f" "$R/config")
+  [ -L "$f" ] || [ -L "${f%/*}" ] || PUBLIC_FILES+=("$f")
 done
 
 # APFS ignores case, so on a Mac ~/.SSH/id_rsa is ~/.ssh/id_rsa, and `cd -P` keeps the case it was

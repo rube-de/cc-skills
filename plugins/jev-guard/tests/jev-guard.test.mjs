@@ -262,7 +262,7 @@ describe("secret stores", () => {
     symlinkSync(join(dotfiles, "zshrc"), join(home, ".zshrc"));
     expect((await run("Read", { file_path: `${home}/.aws/credentials` })).decision).toBe("deny");
     expect((await run("Read", { file_path: join(store, "credentials") })).decision).toBe("deny");
-    expect((await run("Read", { file_path: `${home}/.aws/config` })).out).toBe("");
+    expect((await run("Read", { file_path: `${home}/.aws/config` })).decision).toBe("deny"); // linked folder: no exemption
     expect((await run("Edit", { file_path: join(dotfiles, "zshrc"), old_string: "a", new_string: "b" })).decision).toBe("ask");
   });
 
