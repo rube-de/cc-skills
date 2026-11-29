@@ -312,7 +312,17 @@ with_targets() {  # path... — WITH = each path, plus where it really leads whe
 }
 with_targets "${SECRET_DIRS[@]}" && SECRET_DIRS=("${WITH[@]}")
 with_targets "${SECRET_FILES[@]}" && SECRET_FILES=("${WITH[@]}")
-with_targets "$HOME_R/.ssh/config" "$HOME_R/.aws/config" && PUBLIC_FILES=("${WITH[@]}")
+# The public config files next to them stay readable, through a link too, but only when the link
+# leads to another file named config: ~/.aws/config -> credentials must not exempt the credentials.
+PUBLIC_FILES=("$HOME_R/.ssh/config" "$HOME_R/.aws/config")
+for f in "${PUBLIC_FILES[@]}"; do
+  resolve "$f"
+  [ "$R" != "$f" ] && [ "${R##*/}" = config ] && PUBLIC_FILES+=("$R")
+done
+for f in "${SECRET_FILES[@]}"; do  # and never one of the secret files themselves
+  for i in "${!PUBLIC_FILES[@]}"; do [ "${PUBLIC_FILES[i]}" = "$f" ] && unset "PUBLIC_FILES[i]"; done
+done
+PUBLIC_FILES=("${PUBLIC_FILES[@]}")
 
 # APFS ignores case, so on a Mac ~/.SSH/id_rsa is ~/.ssh/id_rsa, and `cd -P` keeps the case it was
 # given. Checks that block or ask run case-blind on every OS: there a looser match only means more checks.
