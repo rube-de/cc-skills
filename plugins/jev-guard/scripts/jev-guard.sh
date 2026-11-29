@@ -312,17 +312,15 @@ with_targets() {  # path... — WITH = each path, plus where it really leads whe
 }
 with_targets "${SECRET_DIRS[@]}" && SECRET_DIRS=("${WITH[@]}")
 with_targets "${SECRET_FILES[@]}" && SECRET_FILES=("${WITH[@]}")
-# The public config files next to them stay readable, through a link too, but only when the link
-# leads to another file named config: ~/.aws/config -> credentials must not exempt the credentials.
-PUBLIC_FILES=("$HOME_R/.ssh/config" "$HOME_R/.aws/config")
-for f in "${PUBLIC_FILES[@]}"; do
-  resolve "$f"
-  [ "$R" != "$f" ] && [ "${R##*/}" = config ] && PUBLIC_FILES+=("$R")
+# The public config files next to them stay readable, also when their folder is a link
+# (~/.aws -> /srv/aws), but only as the config file in that same real folder: a config that is
+# itself a link to another file, such as ~/.kube/config or credentials, is not exempt.
+PUBLIC_FILES=()
+for f in "$HOME_R/.ssh/config" "$HOME_R/.aws/config"; do
+  [ -L "$f" ] && continue  # a linked config is judged by where it leads, like any other path
+  resolve "${f%/*}"
+  PUBLIC_FILES+=("$f" "$R/config")
 done
-for f in "${SECRET_FILES[@]}"; do  # and never one of the secret files themselves
-  for i in "${!PUBLIC_FILES[@]}"; do [ "${PUBLIC_FILES[i]}" = "$f" ] && unset "PUBLIC_FILES[i]"; done
-done
-PUBLIC_FILES=("${PUBLIC_FILES[@]}")
 
 # APFS ignores case, so on a Mac ~/.SSH/id_rsa is ~/.ssh/id_rsa, and `cd -P` keeps the case it was
 # given. Checks that block or ask run case-blind on every OS: there a looser match only means more checks.
@@ -346,7 +344,7 @@ secret_path() {  # resolved-path — live secret stores; templates like .env.exa
     .env | .env.* | *.pem | *.key | *.p12 | *.pfx | id_rsa | id_dsa | id_ecdsa | id_ed25519 | .git-credentials) return 0 ;;
   esac
   case "$1" in "$CONFIG_R" | "${CONFIG_R%/*}"/cases.jsonl) return 1 ;; esac
-  for f in "${PUBLIC_FILES[@]}"; do
+  for f in ${PUBLIC_FILES[@]+"${PUBLIC_FILES[@]}"}; do
     [[ $1 == "$f" ]] && return 1
   done
   for f in "${SECRET_DIRS[@]}" "${SECRET_FILES[@]}"; do

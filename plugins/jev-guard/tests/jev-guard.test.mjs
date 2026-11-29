@@ -272,6 +272,12 @@ describe("secret stores", () => {
     symlinkSync(join(home, ".aws", "credentials"), join(home, ".aws", "config"));
     expect((await run("Read", { file_path: `${home}/.aws/credentials` })).decision).toBe("deny");
     expect((await run("Read", { file_path: `${home}/.aws/config` })).decision).toBe("deny");
+    // A config linked to another secret file in any letter case is judged by its target.
+    mkdirSync(join(home, ".kube"));
+    writeFileSync(join(home, ".kube", "config"), "");
+    mkdirSync(join(home, ".ssh"));
+    symlinkSync(join(home, ".KUBE", "config"), join(home, ".ssh", "config"));
+    expect((await run("Read", { file_path: `${home}/.ssh/config` })).decision).toBe("deny");
   });
 
   test("guards the key's own folder, but not the config.json in it", async () => {
