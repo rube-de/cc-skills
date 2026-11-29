@@ -56,6 +56,7 @@ const budgetS =
   positive(Number(process.env.JEV_GUARD_BUDGET_S || NaN)) ??
   (process.env.JEV_GUARD_BUDGET_S ? null : positive(typeof userConfig.budget_s === "number" ? userConfig.budget_s : NaN)) ??
   1.5;
+const budgetCapped = Math.min(budgetS, 3); // the hook caps it too, to fit the 5 s hook timeout
 // The eval keeps your choice about sharing prompts. With it off, cases that rely on user_request
 // are judged without it, as the hook would judge them.
 const sharesRequests = (process.env.JEV_GUARD_USER_REQUEST || (userConfig.send_user_request === false ? "0" : "1")) === "1";
@@ -144,7 +145,7 @@ await Promise.all(
 );
 
 const summary = summarize(results);
-console.log(report(summary, results, budgetS));
+console.log(report(summary, results, budgetCapped));
 if (unlabeled) console.log(`\n${unlabeled} unlabeled case(s) skipped. Set "label" to "risky" or "safe" to include them.`);
 
 const out = opts.out ?? join(stateDir(home), "eval", `${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
@@ -152,7 +153,7 @@ mkdirSync(dirname(out), { recursive: true });
 writeFileSync(
   out,
   `${JSON.stringify(
-    { meta: { date: new Date().toISOString(), model: probe.model, budget_s: budgetS, files, user_policy: userConfig.policy ?? {} }, summary, results },
+    { meta: { date: new Date().toISOString(), model: probe.model, budget_s: budgetCapped, files, user_policy: userConfig.policy ?? {} }, summary, results },
     null,
     2,
   )}\n`,

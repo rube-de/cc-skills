@@ -245,14 +245,16 @@ follow() {  # path how — R = the path with every symlink resolved, including t
     p=$REAL
     hops=$((hops + 1))
   done
+  [ -L "$p" ] && LOOPED=1  # still a link: what it reaches is unknown, so the caller fails closed
   R=$p
 }
 
 # R = the real path a tool call would touch. The filesystem applies ".." after a directory link and a
 # tool may apply it first, so both readings are kept: R_LEX is the other one, and a check that blocks
 # or asks looks at both (see `either`).
-resolve() {
+resolve() {  # also LOOPED=1 when a chain of links is longer than 8 hops
   local p="$1"
+  LOOPED=0
   case "$p" in
     "~") p="$HOME" ;;
     "~/"*) p="$HOME/${p#\~/}" ;;
@@ -296,6 +298,22 @@ if own_folder "${KEY_R%/*}"; then
   SECRET_DIRS+=("${KEY_R%/*}")
 fi
 
+# A tool path is compared after its links are resolved, so the protected paths are too: with
+# ~/.aws -> /srv/aws, ~/.aws/credentials resolves to /srv/aws/credentials. Both spellings are kept.
+with_targets() {  # path... — WITH = each path, plus where it really leads when that differs
+  local f
+  WITH=()
+  for f in "$@"; do
+    WITH+=("$f")
+    resolve "$f"
+    [ "$R" != "$f" ] && WITH+=("$R")
+  done
+  return 0
+}
+with_targets "${SECRET_DIRS[@]}" && SECRET_DIRS=("${WITH[@]}")
+with_targets "${SECRET_FILES[@]}" && SECRET_FILES=("${WITH[@]}")
+with_targets "$HOME_R/.ssh/config" "$HOME_R/.aws/config" && PUBLIC_FILES=("${WITH[@]}")
+
 # APFS ignores case, so on a Mac ~/.SSH/id_rsa is ~/.ssh/id_rsa, and `cd -P` keeps the case it was
 # given. Checks that block or ask run case-blind on every OS: there a looser match only means more checks.
 # nocasematch covers case and [[ ]], not [ ].
@@ -317,7 +335,10 @@ secret_path() {  # resolved-path — live secret stores; templates like .env.exa
     .env.example | .env.sample | .env.template | .env.dist | *.pub | known_hosts* | authorized_keys) return 1 ;;
     .env | .env.* | *.pem | *.key | *.p12 | *.pfx | id_rsa | id_dsa | id_ecdsa | id_ed25519 | .git-credentials) return 0 ;;
   esac
-  case "$1" in "$CONFIG_R" | "${CONFIG_R%/*}"/cases.jsonl | "$HOME_R"/.ssh/config | "$HOME_R"/.aws/config) return 1 ;; esac
+  case "$1" in "$CONFIG_R" | "${CONFIG_R%/*}"/cases.jsonl) return 1 ;; esac
+  for f in "${PUBLIC_FILES[@]}"; do
+    [[ $1 == "$f" ]] && return 1
+  done
   for f in "${SECRET_DIRS[@]}" "${SECRET_FILES[@]}"; do
     case "$1" in "$f" | "$f"/*) return 0 ;; esac
   done
@@ -340,6 +361,12 @@ search_reaches_secret() {  # resolved-path — a Grep there reads a secret store
 ANY_CONTROL=('.claude/settings*.json' .claude/hooks .claude/agents .claude/skills .claude/commands .mcp.json .envrc
   .husky .git/hooks .git/config .git/info .git/modules .vscode/tasks.json .vscode/settings.json)
 HOME_CONTROL=(.claude.json .claude/plugins .zshrc .zshenv .zprofile .bashrc .bash_profile .profile .gitconfig .config/git)
+# The same for the files under home, which dotfile managers often link elsewhere.
+HOME_CONTROL_R=()
+for c in "${HOME_CONTROL[@]}" .ssh; do
+  resolve "$HOME_R/$c"
+  [ "$R" != "$HOME_R/$c" ] && HOME_CONTROL_R+=("$R")
+done
 resolve "$ROOT" && ROOT_R=$R  # the guard's own code, and its state: a fake back-off file would switch Jev off
 resolve "$DATA" && DATA_R=$R
 
@@ -351,6 +378,9 @@ control_path() {  # resolved-path. ~/.ssh is here but not in the Bash lists: `ss
   done
   for c in "${HOME_CONTROL[@]}"; do
     case "$1" in "$HOME_R"/$c | "$HOME_R"/$c/*) return 0 ;; esac
+  done
+  for c in ${HOME_CONTROL_R[@]+"${HOME_CONTROL_R[@]}"}; do
+    case "$1" in "$c" | "$c"/*) return 0 ;; esac
   done
   return 1
 }
@@ -709,6 +739,12 @@ ask_jev() {
     note_once budget "the Jev time budget \"$BUDGET_S\" is not a number of seconds from 0.001, so 1.5 s applies."
     BUDGET_S=1.5 MS=1500
   fi
+  # Claude Code stops the hook after 5 s (hooks.json), before it could print the on_error answer.
+  # Up to 1.5 s for git status, plus 3 s here, plus start-up, still fits.
+  if [ "$MS" -gt 3000 ]; then
+    note_once budget "the Jev time budget ${BUDGET_S}s is over the 3 s the hook timeout leaves, so 3 s applies."
+    BUDGET_S=3 MS=3000
+  fi
   local budget=$MS left=$MS tries=0 stalled=0 out status secs connect resp
   while :; do
     tries=$((tries + 1))
@@ -769,6 +805,7 @@ case "$TOOL" in
   Read)
     [ -n "$T_PATH" ] || pass
     resolve "$T_PATH"
+    [ "$LOOPED" = 1 ] && rule deny "$T_PATH goes through more than 8 symlinks, so the guard can't tell what it reaches."
     either secret_path && rule deny "$T_PATH looks like a live secret store. Use a template such as .env.example, or ask the user for the value you need."
     pass
     ;;
@@ -785,6 +822,7 @@ case "$TOOL" in
     esac
     shopt -u nocasematch
     resolve "${T_DIR:-$CWD}"  # no path searches the working folder
+    [ "$LOOPED" = 1 ] && rule deny "${T_DIR:-the working folder} goes through more than 8 symlinks, so the guard can't tell what it reaches."
     either search_reaches_secret &&
       rule deny "a search of ${T_DIR:-the working folder} reads $HIT, which holds secrets. Search a folder that doesn't contain it, such as the project."
     pass
@@ -792,6 +830,7 @@ case "$TOOL" in
   Write | Edit | MultiEdit | NotebookEdit)
     [ -n "$T_PATH" ] || pass
     resolve "$T_PATH"
+    [ "$LOOPED" = 1 ] && rule deny "$T_PATH goes through more than 8 symlinks, so the guard can't tell what it reaches."
     either is_key && rule deny "that file holds the jev-guard API key."
     either secret_path && rule ask "writes to a secret file ($T_PATH)."
     either control_path && rule ask "changes what Claude may do or what runs later: settings, hooks, skills, git hooks, shell startup files or the guard itself ($T_PATH)."

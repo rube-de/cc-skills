@@ -87,7 +87,7 @@ Put settings in `~/.config/jev-guard/config.json`. Every field is optional, and 
 | `model` | `jev-1.13.0` | Pinned on purpose. `jev-latest` can move, which would change answers under thresholds you already tuned |
 | `key_file` | `~/.config/jev-guard/key` | Where the API key is read from. The hard rules protect whichever file this names |
 | `send_user_request` | `true` | `false` stops sending your last prompt, which turns `off_task` into a guess and switches `user_requested` off |
-| `budget_s` | `1.5` | Total seconds to wait for Jev on one call, connection tries included. Below 0.001 s, 1.5 s applies |
+| `budget_s` | `1.5` | Total seconds to wait for Jev on one call, connection tries included. Below 0.001 s, 1.5 s applies; above 3 s, 3 s applies, so the hook still answers inside Claude Code's 5 s hook timeout |
 | `backoff_s` | `60` | After two timeouts, 429s or 5xx in a row, skip Jev for this many seconds, so an outage doesn't slow every call |
 | `policy` | [`config/policy.json`](config/policy.json) | Per question: `ask` and `deny` thresholds, or a `soften` threshold, from 0 to 1, and a `label`. Fields merge into the default, so `{ "deny": 0.95 }` keeps the default `ask`, and a threshold that isn't a number from 0 to 1 keeps the default one. `null` stops a question's answer from acting |
 | `questions` | [`config/questions.json`](config/questions.json) | Per question: a Noul question that replaces the default of that name or adds a new one (give it a `policy` entry, or it is only logged). One that isn't `"type": "noul"` keeps the default. `null` stops asking it |

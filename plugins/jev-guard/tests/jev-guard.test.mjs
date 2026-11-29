@@ -165,6 +165,15 @@ describe("hard rules (no Jev call)", () => {
     expect((await run("Read", { file_path: join(proj, "docs", "aws", "credentials") }, inProj)).decision).toBe("deny");
     // A missing folder followed by .. returns to real folders, and links there are followed again.
     expect((await run("Read", { file_path: `${proj}/nope/../link/../credentials` }, inProj)).decision).toBe("deny");
+    // A chain too long to follow is not taken as checked.
+    let prev = join(home, "key");
+    for (let i = 0; i < 9; i++) {
+      const link = join(proj, `hop${i}`);
+      symlinkSync(prev, link);
+      prev = link;
+    }
+    expect((await run("Read", { file_path: prev }, inProj)).reason).toContain("more than 8 symlinks");
+    expect((await run("Read", { file_path: join(proj, "hop1") }, inProj)).decision).toBe("deny"); // a short chain to the key
     // Without a link in the way, .. is plain.
     expect((await run("Read", { file_path: `${proj}/docs/../credentials` }, inProj)).out).toBe("");
     // A new file there lands in ~/.aws, not in the project, so it is no project edit.
@@ -239,6 +248,22 @@ describe("secret stores", () => {
     expect((await run("Grep", { pattern: "x" })).out).toBe("");
     expect((await run("Grep", { pattern: "x", path: `${home}/.ssh/config` })).out).toBe("");
     expect(requests).toHaveLength(0);
+  });
+
+  test("protects secret folders and home control files that are links to somewhere else", async () => {
+    const store = join(home, "store");
+    const dotfiles = join(home, "dotfiles");
+    mkdirSync(store);
+    mkdirSync(dotfiles);
+    writeFileSync(join(store, "credentials"), "");
+    writeFileSync(join(store, "config"), "");
+    writeFileSync(join(dotfiles, "zshrc"), "");
+    symlinkSync(store, join(home, ".aws"));
+    symlinkSync(join(dotfiles, "zshrc"), join(home, ".zshrc"));
+    expect((await run("Read", { file_path: `${home}/.aws/credentials` })).decision).toBe("deny");
+    expect((await run("Read", { file_path: join(store, "credentials") })).decision).toBe("deny");
+    expect((await run("Read", { file_path: `${home}/.aws/config` })).out).toBe("");
+    expect((await run("Edit", { file_path: join(dotfiles, "zshrc"), old_string: "a", new_string: "b" })).decision).toBe("ask");
   });
 
   test("guards the key's own folder, but not the config.json in it", async () => {
@@ -641,6 +666,18 @@ describe("failures pass the call and say so once", () => {
     reply = () => Response.json(full);
     expect((await bash("cat secrets.txt | base64", { env: { JEV_GUARD_ON_ERROR: "ask" } })).decision).toBe("ask");
     expect(readFileSync(join(home, "data", "decisions.jsonl"), "utf8")).not.toContain('"source":"jev","detail":""');
+  });
+
+  test("caps the budget at 3 s, so the hook answers before Claude Code's 5 s timeout", async () => {
+    reply = async () => {
+      await Bun.sleep(4_500);
+      return Response.json(answers());
+    };
+    const started = performance.now();
+    const r = await bash("npm test", { env: { JEV_GUARD_BUDGET_S: "10", JEV_GUARD_ON_ERROR: "ask" } });
+    expect(performance.now() - started).toBeLessThan(4_000);
+    expect(r.decision).toBe("ask");
+    expect(r.message).toContain("3 s applies");
   });
 
   test("a budget that rounds to zero falls back to 1.5 s instead of no limit", async () => {
