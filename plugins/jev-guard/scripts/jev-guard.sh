@@ -344,10 +344,13 @@ secret_path() {  # resolved-path — live secret stores; templates like .env.exa
     .env | .env.* | *.pem | *.key | *.p12 | *.pfx | id_rsa | id_dsa | id_ecdsa | id_ed25519 | .git-credentials) return 0 ;;
   esac
   case "$1" in "$CONFIG_R" | "${CONFIG_R%/*}"/cases.jsonl) return 1 ;; esac
+  for f in "${SECRET_FILES[@]}"; do  # before the public files: ~/.aws -> ~/.kube makes its config a secret
+    case "$1" in "$f" | "$f"/*) return 0 ;; esac
+  done
   for f in ${PUBLIC_FILES[@]+"${PUBLIC_FILES[@]}"}; do
     [[ $1 == "$f" ]] && return 1
   done
-  for f in "${SECRET_DIRS[@]}" "${SECRET_FILES[@]}"; do
+  for f in "${SECRET_DIRS[@]}"; do
     case "$1" in "$f" | "$f"/*) return 0 ;; esac
   done
   return 1

@@ -278,6 +278,10 @@ describe("secret stores", () => {
     mkdirSync(join(home, ".ssh"));
     symlinkSync(join(home, ".KUBE", "config"), join(home, ".ssh", "config"));
     expect((await run("Read", { file_path: `${home}/.ssh/config` })).decision).toBe("deny");
+    // A public config's folder that is a link to another secret folder doesn't exempt that folder's config.
+    rmSync(join(home, ".aws"), { recursive: true });
+    symlinkSync(join(home, ".kube"), join(home, ".aws"));
+    expect((await run("Read", { file_path: `${home}/.aws/config` })).decision).toBe("deny");
   });
 
   test("guards the key's own folder, but not the config.json in it", async () => {
