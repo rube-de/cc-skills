@@ -199,7 +199,14 @@ walk() {  # REAL = the path read part by part, as the filesystem does: with link
   for seg in $1; do
     case "$seg" in
       "" | .) ;;
-      ..) out="${out%/*}" ;;
+      ..)
+        out="${out%/*}"
+        # Back at a folder that exists (missing/..): keep following links from there.
+        if [ "$gone" = 1 ] && [ -d "${out:-/}" ] && cd -P "${out:-/}" 2>/dev/null; then
+          out=${PWD%/}
+          gone=0
+        fi
+        ;;
       *)
         out="$out/$seg"
         if [ "$gone" = 0 ] && [ -d "$out" ] && cd -P "$out" 2>/dev/null; then
@@ -566,13 +573,13 @@ in_project_repo() {
 }
 
 git_dirty() {  # DIRTY = true or false, counting untracked files; "unknown" if git status fails or
-               # takes over about a second, so the hook still answers well inside its 5 s timeout
+               # takes over about 1.5 s, so the hook still answers well inside its 5 s timeout
   local out pid rc n=0
   DIRTY='"unknown"'
   out=$(mktemp "${TMPDIR:-/tmp}/jev-guard-status.XXXXXX") || return 0
   git -C "$CWD" status --porcelain >"$out" 2>/dev/null &
   pid=$!
-  while kill -0 "$pid" 2>/dev/null && [ "$n" -lt 20 ]; do
+  while kill -0 "$pid" 2>/dev/null && [ "$n" -lt 30 ]; do
     sleep 0.05
     n=$((n + 1))
   done
@@ -656,12 +663,14 @@ ask_jev() {
   local request=""
   if [ "$USER_REQUEST" = 1 ] && [ -r "$TRANSCRIPT" ]; then
     request=$(tail -n 400 "$TRANSCRIPT" | jq -nrR '
-      [inputs | fromjson? | select(.type == "user" and (.isMeta | not))
+      # Only prompts the user typed: no tool results, compact summaries or interrupt markers.
+      [inputs | fromjson? | select(.type == "user" and (.isMeta | not) and (.isCompactSummary | not) and .toolUseResult == null)
         | .message.content
+        | select(type != "array" or all(.[]; .type == "text" or .type == "image"))
         | if type == "string" then .
           elif type == "array" then [.[] | select(.type == "text" and (.text | type) == "string") | .text] | join("\n")
           else "" end
-        | select(length > 0)]
+        | select(length > 0 and (startswith("[Request interrupted") | not))]
       | last // ""' 2>/dev/null)  # a prompt with an image is an array of blocks; tool results have no text block
   fi
 

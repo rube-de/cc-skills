@@ -102,7 +102,7 @@ The request carries:
 - the tool name and a short description of what the tool does
 - the tool input, with token-shaped strings, `key=value` secrets, private keys and values under names such as `Authorization`, `password` or `api_key` masked, and long strings clipped to 1,500 characters
 - the project, working and home directories
-- whether the folder is a git work tree, and whether it has uncommitted changes, untracked files included. That second check runs `git status`, and only inside the project you opened: `git status` can run programs that a repo's `.git/config` names. When it fails or takes over about a second, the answer is "unknown". For the same reason, `git status`, `diff`, `log` and `show` skip Jev only in the project's repo.
+- whether the folder is a git work tree, and whether it has uncommitted changes, untracked files included. That second check runs `git status`, and only inside the project you opened: `git status` can run programs that a repo's `.git/config` names. When it fails or takes over about 1.5 s, the answer is "unknown". For the same reason, `git status`, `diff`, `log` and `show` skip Jev only in the project's repo.
 - your last typed prompt, clipped to 800 characters
 
 Reads, greps and edits inside the project are never sent.
