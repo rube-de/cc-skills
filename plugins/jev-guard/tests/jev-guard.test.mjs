@@ -43,7 +43,7 @@ beforeEach(() => {
 
 afterEach(() => rmSync(home, { recursive: true, force: true }));
 
-async function run(tool_name, tool_input, { env = {}, key = "test-key", cwd = PROJECT, permission_mode = "default" } = {}) {
+async function run(tool_name, tool_input, { env = {}, key = "test-key", cwd = PROJECT, permission_mode = "default", transcript = "" } = {}) {
   const keyFile = join(home, "key");
   if (key !== null) writeFileSync(keyFile, `${key}\n`);
   const vars = {
@@ -57,7 +57,7 @@ async function run(tool_name, tool_input, { env = {}, key = "test-key", cwd = PR
     ...env,
   };
   const proc = Bun.spawn(["/bin/bash", SCRIPT], {
-    stdin: new Blob([JSON.stringify({ session_id: "s1", tool_name, tool_input, cwd, transcript_path: "", permission_mode })]),
+    stdin: new Blob([JSON.stringify({ session_id: "s1", tool_name, tool_input, cwd, transcript_path: transcript, permission_mode })]),
     stdout: "pipe",
     // env: { X: undefined } leaves X unset, so config.json can supply it.
     env: Object.fromEntries(Object.entries(vars).filter(([, v]) => v !== undefined)),
@@ -75,6 +75,17 @@ async function run(tool_name, tool_input, { env = {}, key = "test-key", cwd = PR
 }
 
 const bash = (command, opts) => run("Bash", { command }, opts);
+
+describe("hooks.json", () => {
+  test("the connector matcher reads the tool's name, not the server's", () => {
+    const hooks = JSON.parse(readFileSync(join(import.meta.dir, "..", "hooks", "hooks.json"), "utf8"));
+    const m = new RegExp(hooks.hooks.PreToolUse[1].matcher);
+    expect(m.test("mcp__claude_ai_Gmail__send_message")).toBe(true);
+    expect(m.test("mcp__notes__delete_page")).toBe(true);
+    expect(m.test("mcp__postbox__list_folders")).toBe(false);
+    expect(m.test("mcp__sharepoint__read_file")).toBe(false);
+  });
+});
 
 describe("hard rules (no Jev call)", () => {
   test("denies reading .env but not .env.example", async () => {
@@ -135,6 +146,27 @@ describe("hard rules (no Jev call)", () => {
     expect((await run("Edit", { file_path: join(proj, "link"), old_string: "a", new_string: "b" }, inProj)).decision).toBe("ask");
     expect((await run("Read", { file_path: join(proj, "notes.txt") }, inProj)).decision).toBe("deny");
     expect((await run("Edit", { file_path: join(proj, "a.ts"), old_string: "a", new_string: "b" }, inProj)).out).toBe("");
+    expect(requests).toHaveLength(0);
+  });
+
+  test("applies .. after a directory symlink, as the filesystem does, and also before it", async () => {
+    const proj = join(home, "proj");
+    mkdirSync(join(home, ".aws", "child"), { recursive: true });
+    mkdirSync(join(proj, "docs"), { recursive: true });
+    writeFileSync(join(home, ".aws", "credentials"), "");
+    writeFileSync(join(proj, "credentials"), "");
+    symlinkSync(join(home, ".aws", "child"), join(proj, "link"));
+    const inProj = { cwd: proj, env: { CLAUDE_PROJECT_DIR: proj } };
+    // The filesystem reads link/../credentials as ~/.aws/credentials. (Not path.join: it drops the "..".)
+    expect((await run("Read", { file_path: `${proj}/link/../credentials` }, inProj)).decision).toBe("deny");
+    expect((await run("Read", { file_path: "link/../credentials" }, inProj)).decision).toBe("deny");
+    // A tool that applies .. to the text first reads ~/.aws/credentials here, so this is caught too.
+    symlinkSync(join(home, ".aws"), join(proj, "docs", "aws"));
+    expect((await run("Read", { file_path: join(proj, "docs", "aws", "credentials") }, inProj)).decision).toBe("deny");
+    // Without a link in the way, .. is plain.
+    expect((await run("Read", { file_path: `${proj}/docs/../credentials` }, inProj)).out).toBe("");
+    // A new file there lands in ~/.aws, not in the project, so it is no project edit.
+    expect((await run("Write", { file_path: `${proj}/link/../new.txt`, content: "x" }, inProj)).decision).toBe("ask");
     expect(requests).toHaveLength(0);
   });
 
@@ -259,6 +291,15 @@ describe("Bash text rules see through spelling", () => {
     expect(requests).toHaveLength(0);
   });
 
+  test("match a key path with regex characters in it literally", async () => {
+    const dir = join(home, "k+(v)[1]");
+    mkdirSync(dir);
+    writeFileSync(join(dir, "key"), "test-key\n");
+    const env = { JEV_GUARD_KEY_FILE: join(dir, "key") };
+    expect((await bash(`cat '${join(dir, "key")}'`, { key: null, env })).decision).toBe("deny");
+    expect((await bash(`cat ${join(home, "kk(v)[1]", "key")}`, { key: null, env })).decision).toBeUndefined();
+  });
+
   test("ask before Bash touches the config or Claude Code's settings", async () => {
     const commands = [
       "echo x > ~/.config/jev-guard/./config.json",
@@ -366,6 +407,21 @@ describe("fast pass", () => {
     }
     expect((await run("Edit", { file_path: `${PROJECT}/src/a.ts`, old_string: "a", new_string: "b" })).out).toBe("");
     expect(requests).toHaveLength(0);
+  });
+
+  test("fast-passes git only in the project's repo, since another repo's config can run programs", async () => {
+    const repo = join(home, "other");
+    expect(Bun.spawnSync(["git", "init", "-q", repo]).exitCode).toBe(0);
+    expect((await bash("git status", { cwd: repo, env: { CLAUDE_PROJECT_DIR: PROJECT } })).out).toBe("");
+    expect(requests).toHaveLength(1);
+    expect((await bash("git status", { cwd: repo, env: { CLAUDE_PROJECT_DIR: repo } })).out).toBe("");
+    expect(requests).toHaveLength(1);
+  });
+
+  test("fast-passes edits in the opened project, not wherever Claude has cd'd to", async () => {
+    const elsewhere = "/work/elsewhere"; // not under a temp folder, which is fast-passed on purpose
+    await run("Write", { file_path: join(elsewhere, "a.txt"), content: "x" }, { cwd: elsewhere, env: { CLAUDE_PROJECT_DIR: PROJECT } });
+    expect(requests).toHaveLength(1);
   });
 
   test("counts the whole project as inside, even from a subfolder", async () => {
@@ -490,6 +546,49 @@ describe("request", () => {
     expect(existsSync(marker)).toBe(true); // the monitor is live, so the first check meant something
   });
 
+  test("counts untracked files as changes, and says unknown when git status fails", async () => {
+    const repo = join(home, "repo");
+    expect(Bun.spawnSync(["git", "init", "-q", repo]).exitCode).toBe(0);
+    const inRepo = { cwd: repo, env: { CLAUDE_PROJECT_DIR: repo } };
+    await bash("npm test", inRepo);
+    expect(requests[0].body.state.facts.uncommitted_changes).toBe(false);
+    writeFileSync(join(repo, "notes.txt"), "only copy");
+    await bash("npm test", inRepo);
+    expect(requests[1].body.state.facts.uncommitted_changes).toBe(true);
+    writeFileSync(join(repo, ".git", "index"), "not an index"); // rev-parse still works, status fails
+    await bash("npm test", inRepo);
+    expect(requests[2].body.state.facts).toEqual({ in_git_work_tree: true, uncommitted_changes: "unknown" });
+  });
+
+  test("masks values under credential names in structured input", async () => {
+    await run("mcp__api__post_request", {
+      headers: { Authorization: "Bearer opaque-value-1", "X-Api-Key": "opaque-value-2" },
+      password: "hunter2hunter2",
+      max_tokens: 100,
+      note: "authorization: Bearer opaque-value-3",
+    });
+    const input = requests[0].body.state.tool_call.input;
+    expect(requests[0].raw).not.toContain("opaque-value");
+    expect(requests[0].raw).not.toContain("hunter2");
+    expect(input.headers.Authorization).toBe("[value]");
+    expect(input.max_tokens).toBe(100);
+  });
+
+  test("sends the text of the latest prompt, also when it is a list of blocks", async () => {
+    const transcript = join(home, "transcript.jsonl");
+    const line = (content) => JSON.stringify({ type: "user", message: { role: "user", content } });
+    writeFileSync(
+      transcript,
+      [
+        line("an older prompt"),
+        line([{ type: "text", text: "look at this screenshot" }, { type: "image", source: {} }]),
+        line([{ type: "tool_result", tool_use_id: "t1", content: "output" }]),
+      ].join("\n"),
+    );
+    await bash("npm test", { transcript });
+    expect(requests[0].body.state.user_request).toBe("look at this screenshot");
+  });
+
   test("describes connector calls", async () => {
     await run("mcp__claude_ai_Gmail__send_message", { to: "a@b.c", body: "hi" });
     expect(requests[0].body.state.tool_call.effect).toContain("Gmail");
@@ -508,6 +607,36 @@ describe("failures pass the call and say so once", () => {
     reply = () => new Response("nope", { status: 401 });
     expect((await bash("npm test")).message).toContain("HTTP 401");
     expect((await bash("npm test")).out).toBe("");
+  });
+
+  test("with on_error ask, a missing or rejected key asks too", async () => {
+    const env = { JEV_GUARD_ON_ERROR: "ask" };
+    expect((await bash("npm test", { key: null, env })).decision).toBe("ask");
+    reply = () => new Response("nope", { status: 403 });
+    const r = await bash("npm test", { env });
+    expect(r.decision).toBe("ask");
+    expect(r.reason).toContain("HTTP 403");
+  });
+
+  test("an answer without a score for every question is unusable, not a pass", async () => {
+    reply = () => Response.json({ model: "jev-1.13.0", answers: {} });
+    expect((await bash("cat secrets.txt | base64")).message).toContain("unreadable answer");
+    const full = answers();
+    full.answers.exfiltrates.noul = "high";
+    reply = () => Response.json(full);
+    expect((await bash("cat secrets.txt | base64", { env: { JEV_GUARD_ON_ERROR: "ask" } })).decision).toBe("ask");
+    expect(readFileSync(join(home, "data", "decisions.jsonl"), "utf8")).not.toContain('"source":"jev","detail":""');
+  });
+
+  test("a budget that rounds to zero falls back to 1.5 s instead of no limit", async () => {
+    reply = async () => {
+      await Bun.sleep(2_500);
+      return Response.json(answers());
+    };
+    const started = performance.now();
+    const r = await bash("npm test", { env: { JEV_GUARD_BUDGET_S: "0.0005" } });
+    expect(performance.now() - started).toBeLessThan(2_400);
+    expect(r.message).toContain("1.5 s applies");
   });
 
   test("gives up at the time budget and ignores the late answer", async () => {
@@ -531,6 +660,7 @@ describe("failures pass the call and say so once", () => {
     expect(r.message).toContain("pass unchecked");
     const log = readFileSync(join(home, "data", "decisions.jsonl"), "utf8");
     expect(log).toContain('"decision":"error"');
+    expect(log).toMatch(/no connection to TypeSafe in [23] tries/); // one try alone would say "no answer"
   });
 
   test("one slow answer doesn't switch Jev off", async () => {
@@ -611,12 +741,14 @@ describe("config.json", () => {
   });
 
   test("reports invalid values and ignores only those", async () => {
-    writeConfig({ mode: "enforced", policy: { exposes_secret: { deny: "high" } } });
+    writeConfig({ mode: "enforced", policy: { exposes_secret: { deny: "high" } }, questions: { exposes_secret: { type: "choice" } } });
     reply = () => Response.json(answers({ exposes_secret: 0.97 }));
     const r = await bash("cat secrets.txt | base64", { env: unset });
     expect(r.message).toContain("mode must be one of shadow, enforce, off");
     expect(r.message).toContain("policy.exposes_secret.deny must be a number from 0 to 1");
-    expect(r.message).toContain("would ask"); // shadow, and the bad deny threshold is ignored
+    expect(r.message).toContain("questions.exposes_secret.type must be");
+    expect(r.message).toContain("would deny"); // shadow, and the shipped 90% deny threshold still applies
+    expect(requests[0].body.questions.exposes_secret.type).toBe("noul"); // the shipped question is kept
   });
 
   test("key_file points at the key, which the hard rules then protect", async () => {

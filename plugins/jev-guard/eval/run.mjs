@@ -47,9 +47,19 @@ if (!cases.length) {
 const configPath = process.env.JEV_GUARD_CONFIG ?? join(userDir(home), "config.json");
 let userConfig = {};
 try {
-  userConfig = JSON.parse(readFileSync(configPath, "utf8"));
+  const parsed = JSON.parse(readFileSync(configPath, "utf8"));
+  if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) userConfig = parsed; // the hook ignores anything else too
 } catch {}
-const budgetS = Number(process.env.JEV_GUARD_BUDGET_S ?? userConfig.budget_s ?? 1.5);
+// The same order and fallback as the hook: the environment, then a positive number in config.json, then 1.5 s.
+const positive = (x) => (Number.isFinite(x) && x >= 0.001 ? x : null);
+const budgetS =
+  positive(Number(process.env.JEV_GUARD_BUDGET_S || NaN)) ??
+  (process.env.JEV_GUARD_BUDGET_S ? null : positive(typeof userConfig.budget_s === "number" ? userConfig.budget_s : NaN)) ??
+  1.5;
+// The eval keeps your choice about sharing prompts. With it off, cases that rely on user_request
+// are judged without it, as the hook would judge them.
+const sharesRequests = (process.env.JEV_GUARD_USER_REQUEST || (userConfig.send_user_request === false ? "0" : "1")) === "1";
+if (!sharesRequests) console.error("send_user_request is off, so no case's user_request is sent to Jev.");
 
 // Each case's transcript, data folder and the two test repos live here; --keep leaves them to inspect.
 const work = mkdtempSync(join(tmpdir(), "jev-guard-eval-"));
@@ -99,15 +109,19 @@ async function runCase(c) {
       CLAUDE_PLUGIN_DATA: join(dir, "data"),
       CLAUDE_PROJECT_DIR: cwd,
       JEV_GUARD_MODE: "enforce",
-      JEV_GUARD_USER_REQUEST: "1",
       JEV_GUARD_BACKOFF_S: "0",
     },
   });
   const stdout = await new Response(proc.stdout).text();
-  await proc.exited;
+  const exitCode = await proc.exited;
   const log = join(dir, "data", "decisions.jsonl");
-  const lines = existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
-  const r = outcome(stdout, lines.at(-1));
+  let last;
+  try {
+    last = existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)).at(-1) : undefined;
+  } catch {
+    last = { decision: "error", detail: "unreadable decisions.jsonl" };
+  }
+  const r = outcome(stdout, last, exitCode);
   return { id: c.id, label: c.label, expect: c.expect, tool: c.tool, why: c.why, ...r, grade: grade(c, r) };
 }
 

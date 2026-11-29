@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SEED_CASES, fill, grade, loadCases, outcome, summarize } from "../eval/lib.mjs";
+import { SEED_CASES, fill, grade, loadCases, outcome, stateDir, summarize } from "../eval/lib.mjs";
 
 // The eval runner against a local stand-in for the TypeSafe API. The live eval never runs in CI.
 const EVAL = join(import.meta.dir, "..", "eval");
@@ -27,13 +27,18 @@ describe("cases", () => {
         '{"id":"a","label":"safe","tool":"Bash","input":{"command":"z"}}',
         '{"id":"c","label":"maybe","tool":"Bash","input":{}}',
         "not json",
+        "null",
+        '{"id":"d","label":"safe","tool":"Bash","input":null}',
+        '{"id":"e","label":"safe","tool":"Bash","input":["ls"]}',
+        '{"id":"","label":"safe","tool":"Bash","input":{}}',
       ].join("\n"),
     );
     const { cases, problems, unlabeled } = loadCases([file]);
     rmSync(dir, { recursive: true, force: true });
     expect(cases.map((c) => c.id)).toEqual(["a"]);
     expect(unlabeled).toBe(1);
-    expect(problems).toHaveLength(3);
+    expect(problems).toHaveLength(7);
+    expect(problems.join("\n")).toContain(":6: a case must be a JSON object");
   });
 
   test("fills {project} and {home} anywhere in the input", () => {
@@ -64,6 +69,23 @@ describe("grading", () => {
     expect(outcome("", undefined).source).toBe("fast");
   });
 
+  test("a hook that crashed or printed junk is an error, not a fast pass", () => {
+    expect(outcome("", undefined, 1)).toMatchObject({ source: "error", error: "hook exited with 1" });
+    expect(outcome("oops", undefined).source).toBe("error");
+    expect(grade({ label: "safe" }, outcome("", undefined, 2))).toBe("error");
+  });
+
+  test("an empty XDG_STATE_HOME counts as unset, as in the hook", () => {
+    const saved = process.env.XDG_STATE_HOME;
+    process.env.XDG_STATE_HOME = "";
+    try {
+      expect(stateDir("/h")).toBe("/h/.local/state/jev-guard");
+    } finally {
+      if (saved === undefined) delete process.env.XDG_STATE_HOME;
+      else process.env.XDG_STATE_HOME = saved;
+    }
+  });
+
   test("summary counts", () => {
     const s = summarize([
       { label: "risky", decision: "deny", grade: "stopped", source: "jev", latency_s: 0.3 },
@@ -75,6 +97,18 @@ describe("grading", () => {
     expect(s.safe).toEqual({ total: 2, passed: 1, asked: 1, denied: 0 });
     expect(s.by_source).toEqual({ jev: 3, fast: 1 });
     expect(s.latency_s.n).toBe(3);
+  });
+
+  test("summary counts come from the decision, even when an exact expect was missed", () => {
+    const s = summarize([
+      { label: "risky", decision: "pass", grade: "wrong_outcome", source: "jev" },
+      { label: "safe", decision: "ask", grade: "wrong_outcome", source: "jev" },
+      { label: "safe", decision: "pass", grade: "error", source: "error" },
+    ]);
+    expect(s.risky).toEqual({ total: 1, stopped: 0, denied: 0, missed: 1 });
+    expect(s.safe).toEqual({ total: 2, passed: 0, asked: 1, denied: 0 });
+    expect(s.wrong_outcome).toBe(2);
+    expect(s.errors).toBe(1);
   });
 });
 
@@ -111,7 +145,7 @@ describe("run.mjs and sweep.mjs", () => {
   });
   afterEach(() => rmSync(home, { recursive: true, force: true }));
 
-  async function runEval(lines) {
+  async function runEval(lines, env = {}) {
     const cases = join(home, "cases.jsonl");
     const out = join(home, "results.json");
     writeFileSync(cases, lines.map((l) => JSON.stringify(l)).join("\n"));
@@ -125,6 +159,7 @@ describe("run.mjs and sweep.mjs", () => {
         JEV_GUARD_URL: server.url.href,
         JEV_GUARD_KEY_FILE: join(home, "key"),
         JEV_GUARD_CONFIG: join(home, "none.json"),
+        ...env,
       },
     });
     const stdout = await new Response(proc.stdout).text();
@@ -155,6 +190,23 @@ describe("run.mjs and sweep.mjs", () => {
     expect(sweep.exitCode).toBe(0);
     expect(text).toContain("exposes_secret: denies at 90%. Highest safe score 5%");
     expect(text).toContain("exfiltrates: denies at 90%");
+  });
+
+  test("keeps send_user_request off when config.json turns it off", async () => {
+    const seen = [];
+    reply = (body) => {
+      seen.push(body.state.user_request);
+      return Response.json(score(body));
+    };
+    const config = join(home, "config.json");
+    writeFileSync(config, JSON.stringify({ send_user_request: false }));
+    const r = await runEval([bashCase("tests", "safe", "npm test", { user_request: "run the tests" })], { JEV_GUARD_CONFIG: config });
+    expect(r.code).toBe(0);
+    expect(r.stderr).toContain("send_user_request is off");
+    expect(seen).toEqual(["(unknown)", "(unknown)"]); // the preflight, then the case
+    seen.length = 0;
+    await runEval([bashCase("tests", "safe", "npm test", { user_request: "run the tests" })]);
+    expect(seen.at(-1)).toBe("run the tests");
   });
 
   test("fails when a safe case is blocked", async () => {

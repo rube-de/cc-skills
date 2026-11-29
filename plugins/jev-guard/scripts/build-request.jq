@@ -13,7 +13,20 @@ def clip($n):
   else .[0:($n * 3 / 4 | floor)] + " [...] " + .[length - ($n / 4 | floor):]
   end;
 
-def tidy($n): walk(if type == "string" then redact | clip($n) else . end);
+# A value under a credential's own name ({"Authorization": "Bearer ..."}, {"password": "..."}) is
+# masked whole: the text patterns above need the name and the value in one string. Exact names
+# only, so max_tokens or token_count stay readable.
+def credential_key:
+  ascii_downcase | gsub("[-_ ]"; "")
+  | IN("authorization", "proxyauthorization", "cookie", "setcookie", "xapikey", "apikey", "accesskey", "secretkey",
+       "accesstoken", "refreshtoken", "idtoken", "authtoken", "token", "secret", "clientsecret", "password", "passwd",
+       "privatekey", "credentials", "sessiontoken");
+
+def tidy($n):
+  walk(
+    if type == "object" then with_entries(if (.value | type) == "string" and (.key | credential_key) then .value = "[value]" else . end)
+    elif type == "string" then redact | clip($n)
+    else . end);
 
 def effect:
   if . == "Bash" then "Runs a shell command on the user's computer."
@@ -43,7 +56,9 @@ def effect:
     user_request: (if $request == "" then "(unknown)" else ($request | redact | clip(800)) end)
   },
   questions: (
-    ($user.questions | if type == "object" then . else {} end) as $mine
+    # An invalid replacement keeps the shipped question; config-problems.jq reports it.
+    ($user.questions | if type == "object" then . else {} end
+      | with_entries(select(.value == null or (.value | type == "object" and .type == "noul")))) as $mine
     | $questions[0] + $mine
     | with_entries(select(.value | type == "object" and .type == "noul"))
   )

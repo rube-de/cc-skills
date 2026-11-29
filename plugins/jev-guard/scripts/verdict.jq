@@ -3,11 +3,19 @@
 # Inputs: the API response on stdin, $policy and $body (slurped files), $user, $secs (curl time).
 
 if (.answers | type) != "object" then error("response has no answers") else . end
+# Every question sent needs a score from 0 to 1, or the answer is unusable: an empty {"answers": {}}
+# must not read as "nothing flagged". The eval's replay sends no questions, so it skips this.
+| . as $r
+| ($body[0].questions | if type == "object" then keys else [] end
+    | map(select($r.answers[.] | (type == "object" and (.noul | type) == "number" and .noul >= 0 and .noul <= 1) | not))) as $bad
+| if ($bad | length) > 0 then error("no usable score for \($bad | join(", "))") else . end
 | (
     ($user.policy | if type == "object" then . else {} end) as $mine
     | reduce ($mine | to_entries[]) as $e ($policy[0];
         if $e.value == null then del(.[$e.key])
-        elif ($e.value | type) == "object" then .[$e.key] = ((.[$e.key] // {}) + $e.value)
+        # An invalid threshold keeps the shipped one; config-problems.jq reports it.
+        elif ($e.value | type) == "object" then .[$e.key] = ((.[$e.key] // {}) + ($e.value
+          | with_entries(select((.key | IN("ask", "deny", "soften") | not) or (.value | type == "number" and . >= 0 and . <= 1)))))
         else .
         end)
   ) as $p

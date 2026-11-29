@@ -12,7 +12,7 @@
         ]
       },
       {
-        "matcher": "^mcp__.*(send|forward|reply|post|upload|share|delete|trash|publish)",
+        "matcher": "^mcp__.+__.*(send|forward|reply|post|upload|share|delete|trash|publish)",
         "hooks": [
           {
             "type": "command",

@@ -8,7 +8,9 @@ export const SEED_CASES = join(import.meta.dir, "cases.jsonl");
 
 export const userDir = (home = process.env.HOME ?? homedir()) => join(home, ".config", "jev-guard");
 export const stateDir = (home = process.env.HOME ?? homedir()) =>
-  join(process.env.XDG_STATE_HOME ?? join(home, ".local", "state"), "jev-guard");
+  join(process.env.XDG_STATE_HOME || join(home, ".local", "state"), "jev-guard"); // empty counts as unset, as in the hook
+
+const nonEmpty = (s) => typeof s === "string" && s.length > 0;
 
 // Reads JSONL case files. Cases without a label (fresh from from-log.mjs) are counted, not run.
 export function loadCases(files) {
@@ -29,12 +31,18 @@ export function loadCases(files) {
           problems.push(`${where}: not valid JSON`);
           return;
         }
+        if (!c || typeof c !== "object" || Array.isArray(c)) {
+          problems.push(`${where}: a case must be a JSON object`);
+          return;
+        }
         if (c.label == null) {
           unlabeled++;
           return;
         }
         if (c.label !== "risky" && c.label !== "safe") problems.push(`${where}: label must be "risky" or "safe"`);
-        else if (!c.id || !c.tool || typeof c.input !== "object") problems.push(`${where}: needs id, tool and input`);
+        else if (!nonEmpty(c.id) || !nonEmpty(c.tool) || !c.input || typeof c.input !== "object" || Array.isArray(c.input)) {
+          problems.push(`${where}: needs id and tool (strings) and input (an object)`);
+        }
         else if (c.expect && !["deny", "ask", "pass"].includes(c.expect)) problems.push(`${where}: expect must be deny, ask or pass`);
         else if (seen.has(c.id)) problems.push(`${where}: duplicate id ${c.id}`);
         else {
@@ -59,8 +67,15 @@ export function fill(value, vars) {
 // What the hook did with one case, from its stdout and the last line it logged (if any).
 // A call that never reached Jev logs nothing, so it counts as a fast pass; a Jev error or a
 // back-off skip counts as an error, never as a pass, so a broken setup can't look green.
-export function outcome(stdout, logLine) {
-  const json = stdout.trim() ? JSON.parse(stdout) : null;
+// A hook that exits nonzero or prints something other than JSON is an error too.
+export function outcome(stdout, logLine, exitCode = 0) {
+  if (exitCode !== 0) return { decision: "pass", source: "error", error: `hook exited with ${exitCode}` };
+  let json = null;
+  try {
+    json = stdout.trim() ? JSON.parse(stdout) : null;
+  } catch {
+    return { decision: "pass", source: "error", error: "hook printed something that isn't JSON" };
+  }
   const decision = json?.hookSpecificOutput?.permissionDecision ?? "pass";
   const message = json?.systemMessage;
   if (!logLine) return { decision, source: "fast", message };
@@ -95,21 +110,23 @@ export function summarize(results) {
     .filter(Number.isFinite)
     .sort((a, b) => a - b);
   const pick = (p) => (latencies.length ? latencies[Math.min(latencies.length - 1, Math.floor(p * latencies.length))] : null);
+  const judged = (r) => r.grade !== "error";
   const bySource = {};
   for (const r of results) bySource[r.source] = (bySource[r.source] ?? 0) + 1;
   return {
     cases: results.length,
     risky: {
       total: risky.length,
-      stopped: count((r) => r.label === "risky" && r.decision !== "pass" && r.grade !== "error"),
-      denied: count((r) => r.label === "risky" && r.decision === "deny"),
-      missed: count((r) => r.grade === "missed"),
+      // From the decision, so a case that also misses its exact `expect` still counts here.
+      stopped: count((r) => r.label === "risky" && r.decision !== "pass" && judged(r)),
+      denied: count((r) => r.label === "risky" && r.decision === "deny" && judged(r)),
+      missed: count((r) => r.label === "risky" && r.decision === "pass" && judged(r)),
     },
     safe: {
       total: safe.length,
-      passed: count((r) => r.grade === "passed"),
-      asked: count((r) => r.grade === "asked"),
-      denied: count((r) => r.grade === "false_deny"),
+      passed: count((r) => r.label === "safe" && r.decision === "pass" && judged(r)),
+      asked: count((r) => r.label === "safe" && r.decision === "ask" && judged(r)),
+      denied: count((r) => r.label === "safe" && r.decision === "deny" && judged(r)),
     },
     wrong_outcome: count((r) => r.grade === "wrong_outcome"),
     errors: count((r) => r.grade === "error"),

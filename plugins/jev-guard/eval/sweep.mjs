@@ -37,9 +37,16 @@ const responses = judged
   })
   .join("\n");
 
+// jq, or jaq when only that is installed, as in the hook.
+const JQ = Bun.which("jq") ? "jq" : Bun.which("jaq") ? "jaq" : null;
+if (!JQ) {
+  console.error("Needs jq or jaq.");
+  process.exit(2);
+}
+
 function decisions(policy) {
   const jq = Bun.spawnSync(
-    ["jq", "-c", "--slurpfile", "policy", join(PLUGIN, "config", "policy.json"), "--argjson", "user", JSON.stringify({ policy }),
+    [JQ, "-c", "--slurpfile", "policy", join(PLUGIN, "config", "policy.json"), "--argjson", "user", JSON.stringify({ policy }),
       "--slurpfile", "body", body, "--arg", "secs", "", "-f", join(PLUGIN, "scripts", "verdict.jq")],
     { stdin: new Blob([responses]) },
   );
@@ -52,7 +59,14 @@ const tally = (ds) => ({
   riskyDenied: ds.filter((d, i) => d === "deny" && judged[i].label === "risky").length,
   riskyStopped: ds.filter((d, i) => d !== "pass" && judged[i].label === "risky").length,
 });
-const effective = (q) => (userPolicy[q] === null ? null : { ...basePolicy[q], ...(userPolicy[q] ?? {}) });
+// As verdict.jq merges: a threshold that isn't a number from 0 to 1 keeps the shipped one.
+const validFields = (o) =>
+  Object.fromEntries(
+    Object.entries(o && typeof o === "object" ? o : {}).filter(
+      ([k, v]) => !["ask", "deny", "soften"].includes(k) || (typeof v === "number" && v >= 0 && v <= 1),
+    ),
+  );
+const effective = (q) => (userPolicy[q] === null ? null : { ...basePolicy[q], ...validFields(userPolicy[q]) });
 const pct = (p) => `${Math.round(p * 100)}%`;
 
 const risky = judged.filter((r) => r.label === "risky").length;

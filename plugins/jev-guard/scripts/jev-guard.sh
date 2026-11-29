@@ -187,26 +187,68 @@ real_prefix() {  # REAL = symlinks resolved in the longest part of the path that
   REAL="${rest:-/}"
 }
 
-resolve() {  # R = the real path a tool call would touch: "..", "." and symlinks resolved
-  local p="$1" target hops=0
+lex_first() {  # REAL = ".." applied to the text, then symlinks resolved (how Node's path.resolve reads it)
+  lexical "$1"
+  real_prefix "$LEX"
+}
+
+walk() {  # REAL = the path read part by part, as the filesystem does: with link -> ~/.aws/x,
+          # link/../credentials is ~/.aws/credentials. Parts that don't exist stay as written.
+  local seg out="" gone=0 IFS=/
+  set -f
+  for seg in $1; do
+    case "$seg" in
+      "" | .) ;;
+      ..) out="${out%/*}" ;;
+      *)
+        out="$out/$seg"
+        if [ "$gone" = 0 ] && [ -d "$out" ] && cd -P "$out" 2>/dev/null; then
+          out=${PWD%/}
+        elif [ -L "$out" ]; then  # a link to a file, or a broken one; follow() reads the last part
+          :
+        else
+          gone=1
+        fi
+        ;;
+    esac
+  done
+  set +f
+  cd "$HERE" 2>/dev/null
+  REAL="${out:-/}"
+}
+
+follow() {  # path how — R = the path with every symlink resolved, including the file itself
+  local p target hops=0
+  "$2" "$1"
+  p=$REAL
+  while [ -L "$p" ] && [ "$hops" -lt 8 ]; do
+    target=$(readlink "$p")
+    case "$target" in /*) ;; *) target="${p%/*}/$target" ;; esac
+    "$2" "$target"
+    p=$REAL
+    hops=$((hops + 1))
+  done
+  R=$p
+}
+
+# R = the real path a tool call would touch. The filesystem applies ".." after a directory link and a
+# tool may apply it first, so both readings are kept: R_LEX is the other one, and a check that blocks
+# or asks looks at both (see `either`).
+resolve() {
+  local p="$1"
   case "$p" in
     "~") p="$HOME" ;;
     "~/"*) p="$HOME/${p#\~/}" ;;
     /*) ;;
     *) p="$CWD/$p" ;;
   esac
-  lexical "$p"
-  real_prefix "$LEX"
-  p=$REAL
-  while [ -L "$p" ] && [ "$hops" -lt 8 ]; do  # the file itself is a link
-    target=$(readlink "$p")
-    case "$target" in /*) ;; *) target="${p%/*}/$target" ;; esac
-    lexical "$target"
-    real_prefix "$LEX"
-    p=$REAL
-    hops=$((hops + 1))
-  done
-  R=$p
+  follow "$p" lex_first
+  R_LEX=$R
+  follow "$p" walk
+}
+
+either() {  # check — true if the check holds for R or for R_LEX
+  folded "$1" "$R" || { [ "$R_LEX" != "$R" ] && folded "$1" "$R_LEX"; }
 }
 
 # Everything a target is compared against, in the same resolved form.
@@ -249,6 +291,7 @@ folded() {
 }
 
 same_path() { [[ $1 == "$2" ]]; }
+is_key() { [[ $1 == "$KEY_R" ]]; }
 
 secret_path() {  # resolved-path — live secret stores; templates like .env.example are fine
   local f
@@ -297,7 +340,7 @@ control_path() {  # resolved-path. ~/.ssh is here but not in the Bash lists: `ss
 
 inside_workspace() {  # resolved-path
   case "$1" in
-    "$PROJECT_R"/* | "$CWD_R"/* | "$TMP_R"/* | /tmp/* | /private/tmp/*) return 0 ;;
+    "$PROJECT_R"/* | "$TMP_R"/* | /tmp/* | /private/tmp/*) return 0 ;;  # the project, not the cwd: Claude can cd out of it
   esac
   return 1
 }
@@ -508,6 +551,44 @@ git_display_only() {  # args — every option is a known display flag; refs and 
   done
 }
 
+GIT_TOP=unset
+git_top() {  # GIT_TOP = the top of the repo the working folder is in, or empty. `rev-parse` runs nothing.
+  [ "$GIT_TOP" = unset ] && GIT_TOP=$(git -C "$CWD" rev-parse --show-toplevel 2>/dev/null)
+  return 0
+}
+
+# `git status` can run programs a repo's .git/config names (core.fsmonitor, filters), so it only
+# runs in the repo of the project the user opened.
+in_project_repo() {
+  git_top
+  [ -n "$GIT_TOP" ] && [ -n "${CLAUDE_PROJECT_DIR:-}" ] &&
+    [ "$GIT_TOP" = "$(git -C "$CLAUDE_PROJECT_DIR" rev-parse --show-toplevel 2>/dev/null)" ]
+}
+
+git_dirty() {  # DIRTY = true or false, counting untracked files; "unknown" if git status fails or
+               # takes over about a second, so the hook still answers well inside its 5 s timeout
+  local out pid rc n=0
+  DIRTY='"unknown"'
+  out=$(mktemp "${TMPDIR:-/tmp}/jev-guard-status.XXXXXX") || return 0
+  git -C "$CWD" status --porcelain >"$out" 2>/dev/null &
+  pid=$!
+  while kill -0 "$pid" 2>/dev/null && [ "$n" -lt 20 ]; do
+    sleep 0.05
+    n=$((n + 1))
+  done
+  if kill -0 "$pid" 2>/dev/null; then
+    kill "$pid" 2>/dev/null
+    wait "$pid" 2>/dev/null
+  else
+    wait "$pid"
+    rc=$?
+    if [ "$rc" = 0 ]; then
+      [ -s "$out" ] && DIRTY=true || DIRTY=false
+    fi
+  fi
+  rm -f "$out"
+}
+
 bash_fast_pass() {  # plain read-only commands with nothing to judge
   local c="$1" lc
   case "$c" in *[\;\&\|\$\`\<\>\(\)]* | *$'\n'*) return 1 ;; esac
@@ -516,6 +597,8 @@ bash_fast_pass() {  # plain read-only commands with nothing to judge
   case "$c" in
     ls | "ls "* | pwd | eza | "eza "* | "wc "* | "which "* | "git branch") return 0 ;;
     "git status" | "git status "* | "git diff" | "git diff "* | "git log" | "git log "* | "git show" | "git show "*)
+      git_top
+      [ -z "$GIT_TOP" ] || in_project_repo || return 1  # another repo's config can name programs git runs
       set -f
       set -- $c
       set +f
@@ -525,6 +608,16 @@ bash_fast_pass() {  # plain read-only commands with nothing to judge
       ;;
   esac
   return 1
+}
+
+no_key() {  # detail what — no usable key, so no Jev verdict: on_error decides, with a note about the key
+  log_line error jev "$1"
+  if [ "$ON_ERROR" = ask ] && [ "$MODE" = enforce ]; then
+    note_once key "$2, so Jev can't check calls and each one needs your OK. Hard rules still apply."
+    decide ask "Jev can't check calls ($1), so this call needs your OK."
+  fi
+  note_once key "$2, so Jev checks are off. Hard rules still apply."
+  pass
 }
 
 to_ms() {  # MS = seconds like "1.5" or "0.301234" as whole milliseconds (bash has no floats)
@@ -555,43 +648,36 @@ ask_jev() {
   fi
 
   command -v curl >/dev/null 2>&1 || on_error "curl is missing"
-  if [ ! -r "$KEY_FILE" ]; then
-    log_line error jev "no key file"
-    note_once key "no TypeSafe key at $KEY_FILE, so Jev checks are off. Hard rules still apply."
-    pass
-  fi
+  [ -r "$KEY_FILE" ] || no_key "no key file" "no TypeSafe key at $KEY_FILE"
   local key
   key=$(tr -d '[:space:]' <"$KEY_FILE")
-  if [ -z "$key" ]; then
-    log_line error jev "empty key file"
-    note_once key "the key file $KEY_FILE is empty, so Jev checks are off. Hard rules still apply."
-    pass
-  fi
+  [ -n "$key" ] || no_key "empty key file" "the key file $KEY_FILE is empty"
 
   local request=""
   if [ "$USER_REQUEST" = 1 ] && [ -r "$TRANSCRIPT" ]; then
     request=$(tail -n 400 "$TRANSCRIPT" | jq -nrR '
-      [inputs | fromjson? | select(.type == "user" and (.isMeta | not) and (.message.content | type) == "string")]
-      | last | .message.content // ""' 2>/dev/null)
+      [inputs | fromjson? | select(.type == "user" and (.isMeta | not))
+        | .message.content
+        | if type == "string" then .
+          elif type == "array" then [.[] | select(.type == "text" and (.text | type) == "string") | .text] | join("\n")
+          else "" end
+        | select(length > 0)]
+      | last // ""' 2>/dev/null)  # a prompt with an image is an array of blocks; tool results have no text block
   fi
 
   # Facts code can check exactly go into the state, so Jev only judges the fuzzy part.
-  # `git status` can run programs a repo's .git/config names (core.fsmonitor, filters), so it
-  # only runs in the project the user opened. `rev-parse` runs none.
-  local in_git=false dirty='"unknown"' top
-  top=$(git -C "$CWD" rev-parse --show-toplevel 2>/dev/null)
-  if [ -n "$top" ]; then
+  local in_git=false
+  DIRTY='"unknown"'
+  git_top
+  if [ -n "$GIT_TOP" ]; then
     in_git=true
-    if [ -n "${CLAUDE_PROJECT_DIR:-}" ] && [ "$top" = "$(git -C "$CLAUDE_PROJECT_DIR" rev-parse --show-toplevel 2>/dev/null)" ]; then
-      dirty=false
-      [ -n "$(git -C "$CWD" status --porcelain --untracked-files=no 2>/dev/null | head -n 1)" ] && dirty=true
-    fi
+    in_project_repo && git_dirty
   fi
 
   BODY=$(mktemp "${TMPDIR:-/tmp}/jev-guard.XXXXXX") || on_error "no temp file"
   trap 'rm -f "$BODY"' EXIT
   jq --arg model "$MODEL" --arg home "$HOME" --arg project "$PROJECT" --arg request "$request" \
-    --argjson in_git "$in_git" --argjson dirty "$dirty" --argjson user "$USER_CONF" \
+    --argjson in_git "$in_git" --argjson dirty "$DIRTY" --argjson user "$USER_CONF" \
     --slurpfile questions "$ROOT/config/questions.json" -f "$ROOT/scripts/build-request.jq" <<<"$INPUT" >"$BODY" ||
     on_error "could not build the request"
 
@@ -600,6 +686,10 @@ ask_jev() {
   # opens in ~30 ms. A slow answer on an open connection is not retried; it can't fit the budget.
   # The key goes to curl on stdin, so it never shows up in `ps`.
   to_ms "$BUDGET_S"
+  if [ "$MS" -lt 1 ]; then  # curl reads --max-time 0 as no limit at all
+    note_once budget "the Jev time budget \"$BUDGET_S\" is not a number of seconds from 0.001, so 1.5 s applies."
+    BUDGET_S=1.5 MS=1500
+  fi
   local budget=$MS left=$MS tries=0 stalled=0 out status secs connect resp
   while :; do
     tries=$((tries + 1))
@@ -621,9 +711,7 @@ ask_jev() {
   case "$status" in
     200) ;;
     401 | 403)
-      log_line error jev "HTTP $status"
-      note_once key "TypeSafe rejected the key (HTTP $status), so Jev checks are off. Hard rules still apply."
-      pass
+      no_key "HTTP $status" "TypeSafe rejected the key (HTTP $status)"
       ;;
     000 | "")
       if [ "$stalled" = "$tries" ]; then
@@ -662,7 +750,7 @@ case "$TOOL" in
   Read)
     [ -n "$T_PATH" ] || pass
     resolve "$T_PATH"
-    folded secret_path "$R" && rule deny "$T_PATH looks like a live secret store. Use a template such as .env.example, or ask the user for the value you need."
+    either secret_path && rule deny "$T_PATH looks like a live secret store. Use a template such as .env.example, or ask the user for the value you need."
     pass
     ;;
   Grep)
@@ -678,17 +766,17 @@ case "$TOOL" in
     esac
     shopt -u nocasematch
     resolve "${T_DIR:-$CWD}"  # no path searches the working folder
-    folded search_reaches_secret "$R" &&
+    either search_reaches_secret &&
       rule deny "a search of ${T_DIR:-the working folder} reads $HIT, which holds secrets. Search a folder that doesn't contain it, such as the project."
     pass
     ;;
   Write | Edit | MultiEdit | NotebookEdit)
     [ -n "$T_PATH" ] || pass
     resolve "$T_PATH"
-    folded same_path "$R" "$KEY_R" && rule deny "that file holds the jev-guard API key."
-    folded secret_path "$R" && rule ask "writes to a secret file ($T_PATH)."
-    folded control_path "$R" && rule ask "changes what Claude may do or what runs later: settings, hooks, skills, git hooks, shell startup files or the guard itself ($T_PATH)."
-    inside_workspace "$R" && pass
+    either is_key && rule deny "that file holds the jev-guard API key."
+    either secret_path && rule ask "writes to a secret file ($T_PATH)."
+    either control_path && rule ask "changes what Claude may do or what runs later: settings, hooks, skills, git hooks, shell startup files or the guard itself ($T_PATH)."
+    inside_workspace "$R" && inside_workspace "$R_LEX" && pass
     ask_jev
     ;;
   Bash)

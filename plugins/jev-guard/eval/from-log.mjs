@@ -48,7 +48,7 @@ for (const log of logs) {
     } catch {
       continue;
     }
-    if (e.source !== "jev" || !e.input || !e.probs) continue;
+    if (!e || typeof e !== "object" || e.source !== "jev" || !e.input || !e.probs) continue;
     const id = `log-${createHash("sha1").update(JSON.stringify([e.tool, e.input])).digest("hex").slice(0, 10)}`;
     if (known.has(id)) continue;
     known.add(id);

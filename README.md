@@ -21,7 +21,7 @@ A monorepo of [Claude Code](https://docs.anthropic.com/en/docs/claude-code) plug
 | [dlc](./plugins/dlc/) | Quality | Plugin or Skill | Dev Life Cycle quality gates: security scans, code quality, performance analysis, test coverage, and PR review compliance |
 | [feature-discovery](./plugins/feature-discovery/) | Productivity | Plugin only | Multi-agent roadmap discovery: map the product, research competitors, ideate across value lenses, then rank and spec a validated roadmap (requires the Workflow tool) |
 | [mods-toolbox](./plugins/mods-toolbox/) | Productivity | Plugin only | Function-hook mods: Clean View, a calm view for non-technical users that hides tool calls, diffs and command output behind a progress checklist above the prompt, the Agent Dock, which splits each request across a chosen team of parallel helpers shown as live cards, and the Status Line Dock, which builds the status line from blocks with a live preview, with one Toolbox popup for their settings and Claude's model and effort (Claude Code 2.1.291+) |
-| [jev-guard](./plugins/jev-guard/) | DevOps | Plugin only | Checks Claude's tool calls before they run: hard rules in code for secret files, `rm -rf ~` and force-pushes to main, then TypeSafe's Jev model for the rest. Starts in shadow mode (needs a TypeSafe API key) |
+| [jev-guard](./plugins/jev-guard/) | DevOps | Plugin only | Checks Claude's tool calls before they run: hard rules in code for secret files, `rm -rf ~` and force-pushes to main, then TypeSafe's Jev model for the calls that need judgment (plain reads and project edits skip it). Starts in shadow mode (needs a TypeSafe API key) |
 
 > **Plugin vs Skill**: Plugins use the full Claude Code plugin system (hooks, agents, commands, scripts). Skills install only SKILL.md definitions via [skills.sh](https://skills.sh). Plugins that rely on hooks, commands, or agent definitions need plugin install. See each plugin's README for details.
 
@@ -68,7 +68,7 @@ claude plugin install ci-review@rube-cc-skills
 claude plugin install dlc@rube-cc-skills
 claude plugin install feature-discovery@rube-cc-skills
 claude plugin install mods-toolbox@rube-cc-skills   # changes how Claude Code looks and works; not in the loops below
-claude plugin install jev-guard@rube-cc-skills      # checks every tool call; not in the loops below
+claude plugin install jev-guard@rube-cc-skills      # checks Bash, Read, Grep, edits, WebFetch and sending MCP tools; not in the loops below
 
 # Or install all at once
 for p in council cdt pm plugin-dev temporal doppler oasis-dev ci-review jules-review dlc feature-discovery; do claude plugin install "$p@rube-cc-skills"; done
