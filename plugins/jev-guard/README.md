@@ -56,7 +56,7 @@ Jev gets one time budget per call, 1.5 s by default, and a later answer is ignor
 3. Restart Claude Code. The guard starts in **shadow mode**: hard rules apply, and Jev's verdicts are logged and shown as `jev-guard (shadow): would …` notes, without blocking anything.
 4. Run the [eval](#measuring-it), and after a few days of shadow mode turn your log into cases of your own. Tune thresholds in `config.json`, then turn on enforcement there with `"mode": "enforce"`.
 
-Needs `bash`, `curl` and `jq` (or `jaq`). The eval also needs [Bun](https://bun.sh).
+Needs `bash`, `curl` and `jq` (or `jaq`). Without either of the last two, nothing is checked, not even by the hard rules, and the guard says so once. The eval also needs [Bun](https://bun.sh).
 
 ## Settings
 

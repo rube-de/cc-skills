@@ -17,12 +17,22 @@
 set -uo pipefail
 CDPATH=
 
-if ! command -v jq >/dev/null 2>&1; then
-  if command -v jaq >/dev/null 2>&1; then jq() { jaq "$@"; }; else exit 0; fi
-fi
-
 ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 DATA="${CLAUDE_PLUGIN_DATA:-${XDG_STATE_HOME:-$HOME/.local/state}/jev-guard}"
+
+# Without jq nothing can be read, the hard rules included, so the call passes and the user is told
+# once (until jq shows up). The message is fixed text, so it needs no jq to print.
+if ! command -v jq >/dev/null 2>&1; then
+  if command -v jaq >/dev/null 2>&1; then
+    jq() { jaq "$@"; }
+  else
+    if [ ! -e "$DATA/noted-no-jq" ] && mkdir -p "$DATA" 2>/dev/null && : >"$DATA/noted-no-jq"; then
+      printf '%s\n' '{"systemMessage":"jev-guard: needs jq or jaq, and neither is installed, so no call is checked, not even by the hard rules. Install jq to turn the guard on."}'
+    fi
+    exit 0
+  fi
+fi
+rm -f "$DATA/noted-no-jq" 2>/dev/null
 CONFIG="${JEV_GUARD_CONFIG:-$HOME/.config/jev-guard/config.json}"
 URL="${JEV_GUARD_URL:-https://api.typesafe.ai/v1/systemone}"
 
@@ -769,7 +779,7 @@ case "$TOOL" in
     g=${g//.env.template/}
     shopt -s nocasematch
     case "$g" in
-      *.env* | id_* | */id_* | *[{,]id_* | *.pem* | *.key | *.key[},]* | *.p12* | *.pfx* | *[{,]pem[},]* | *[{,]key[},]* | \
+      *.env* | id_* | */id_* | *[{,]id_* | *.pem* | *.key | *.key.* | *.key[},]* | *.p12* | *.pfx* | *[{,]pem[},]* | *[{,]key[},]* | \
         *[{,]p12[},]* | *[{,]pfx[},]* | *credential* | *netrc* | *npmrc* | *pypirc*)
         rule deny "searching inside secret files ($T_GLOB) would print their values." ;;
     esac

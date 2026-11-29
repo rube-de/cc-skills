@@ -248,8 +248,18 @@ describe("secret stores", () => {
     expect((await run("Read", { file_path: `${home}/.config/jev-guard/config.json` }, keyDir)).out).toBe("");
   });
 
+  test("without jq or jaq, says once that nothing is checked", async () => {
+    const bin = join(home, "bin");
+    mkdirSync(bin);
+    for (const tool of ["dirname", "mkdir", "rm"]) symlinkSync(Bun.which(tool), join(bin, tool));
+    const env = { PATH: bin };
+    const first = await run("Read", { file_path: `${PROJECT}/.env` }, { env });
+    expect(first.message).toContain("needs jq or jaq");
+    expect((await run("Read", { file_path: `${PROJECT}/.env` }, { env })).out).toBe("");
+  });
+
   test("denies Grep globs aimed at secret files", async () => {
-    for (const glob of ["**/*credentials*", "id_*", "**/id_*", "*.{pem,crt}", "**/*.key", ".npmrc"]) {
+    for (const glob of ["**/*credentials*", "id_*", "**/id_*", "*.{pem,crt}", "**/*.key", "**/*.key.bak", ".npmrc"]) {
       const r = await run("Grep", { pattern: "x", glob });
       expect({ glob, decision: r.decision }).toEqual({ glob, decision: "deny" });
     }
