@@ -1,3 +1,10 @@
+# [2.22.0](https://github.com/rube-de/cc-skills/compare/v2.21.1...v2.22.0) (2026-11-29)
+
+
+### Features
+
+* **jev-guard:** add a PreToolUse guard backed by TypeSafe Jev ([#298](https://github.com/rube-de/cc-skills/issues/298)) ([6867067](https://github.com/rube-de/cc-skills/commit/6867067146cf9eb22bb690b02a0c13f2cc939035))
+
 ## [2.21.1](https://github.com/rube-de/cc-skills/compare/v2.21.0...v2.21.1) (2026-10-19)
 
 
