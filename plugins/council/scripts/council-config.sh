@@ -301,7 +301,7 @@ cmd_detect() {
   has_gemini_auth=false
   if command -v agy >/dev/null 2>&1; then
     has_gemini_cli=true
-    agy models >/dev/null 2>&1 && has_gemini_auth=true
+    agy models </dev/null >/dev/null 2>&1 && has_gemini_auth=true
   fi
 
   # Check glm

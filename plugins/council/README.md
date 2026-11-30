@@ -18,7 +18,7 @@ Orchestrate multiple AI consultants (Gemini 4 Neon, Codex, GLM-5.3, Kimi K3) and
 **Layer 1 — External Consultants** (model diversity, same prompt):
 | Consultant | CLI | Strength |
 |------------|-----|----------|
-| Gemini 4 Neon | `agy --model gemini-4-neon-high` with deny rules ([full command](agents/gemini-consultant.md#report-only-sandbox-required)) | Architecture, security |
+| Gemini 4 Neon | `agy`, model `gemini-4-neon-high`, deny rules required ([full command](agents/gemini-consultant.md#report-only-sandbox-required)) | Architecture, security |
 | Codex | `codex` | PR review, bug detection, security |
 | GLM-5.3 | `omp -p --no-tools --model zai/glm-5.3:max` | Alternative perspectives, algorithms |
 | Kimi K3 | `omp -p --no-tools --model kimi-code/k3` | Long-context reasoning, creative solutions |

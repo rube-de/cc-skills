@@ -328,6 +328,7 @@ git diff | codex exec --sandbox read-only -c approval_policy=never "review chang
 # run from a throwaway sandbox and attach content by absolute @path — see
 # gemini-consultant.md "Report-Only Sandbox".
 (
+  set -e
   sandbox=$(mktemp -d)
   trap 'rm -rf "$sandbox"' EXIT
   git diff main...HEAD > "$sandbox/changes.diff"   # capture before cd

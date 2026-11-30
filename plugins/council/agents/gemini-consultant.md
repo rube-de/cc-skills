@@ -16,7 +16,7 @@ You are an expert technical consultant specializing in obtaining and synthesizin
 
 - `-p "<prompt>"` runs non-interactively (print result and exit). **`-p` takes the next token as the prompt**, so putting a flag right after `-p` fails with `-p took "--model" as its prompt`. Always put `-p "<prompt>"` last.
 - `--model gemini-4-neon-high` selects the model (`agy models` lists the `low`/`medium`/`high`/`xhigh` tiers).
-- `--print-timeout 120s` matches the council default timeout. If the caller gives a longer timeout, use that value here and as the Bash call's timeout too, or the run is still cut at 120s.
+- `--print-timeout 120s` is the council default. If the caller gives a timeout, use it instead (`--print-timeout <N>s`, and `N × 1000` ms as the Bash call's timeout). **Neon-high often needs longer:** on agy 1.5.20 a focused prompt ("5 bullets max") on a small diff finished in 30–55s, but an open-ended PR review ran past 120s twice in a row and returned a partial reply with `AGY_ERROR … print_timeout`. Keep prompts focused, and for full PR reviews raise the council timeout (`/council:config timeout 300`). On a timeout, report the partial reply as partial.
 - `--settings "${AGY_DENY:?}"` applies the report-only deny rules. **Define `AGY_DENY` in the same Bash call that runs agy**: each tool call is a fresh shell, and agy runs an empty `--settings ""` with no rules and no warning. `"${AGY_DENY:?}"` makes the shell stop instead if the variable is unset.
 - Attach files by writing `@path` inside the prompt. Use **absolute** paths so attachment works from the sandbox cwd, and **quote every mention that interpolates a path** (`@\"$repo/file\"`) so paths with spaces stay whole.
 - `agy` does **not** read piped stdin: piping `git diff` into agy drops the diff and the model answers from nothing. Write the diff or command output to a file first and attach it with `@`.
@@ -36,7 +36,7 @@ AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mc
 - `read_file` stays allowed, and not only for attached files: agy can read any file your account can read. `@path` attachments need it, so it can't be denied. The deny rules stop changes, not reading.
 - The built-in `image-generator` subagent is not blocked and can write images under `~/.gemini/antigravity-cli/brain/`. That's outside the reviewed repo, but it is a disk write.
 
-**Known gap: `search_web`.** agy has no rule kind or setting that disables it, so the model can still run web searches, and a search query can carry anything agy can read: on untrusted input, a prompt injection could leak any file your account can read, not just the reviewed code. End every prompt with `Use only the material given here. Do not search the web.` This is advisory, not enforced. Treat any search-derived claim in the reply as unverified.
+**Known gap: `search_web`.** agy has no rule kind or setting that disables it, so the model can still run web searches, and a search query can carry anything agy can read: on untrusted input, a prompt injection could leak any file your account can read, not just the reviewed code. Put in every prompt `Use only the material given here. Do not search the web.` This is advisory, not enforced. Treat any search-derived claim in the reply as unverified.
 
 **Re-verify after every agy update.** These rules are a denylist: a tool added in a later agy release is allowed until a rule covers it. Probes passed on **agy 1.5.20**. After an update, from a `mktemp -d` dir holding one file, ask agy (with `AGY_DENY`) to create a file, `edit_file` the existing one, run `touch`, do the write and `touch` through `invoke_subagent`, call `read_url`, and call an MCP tool. The directory must be unchanged and each denial must show in the reply.
 
@@ -44,6 +44,7 @@ Also run agy from a throwaway `mktemp -d` cwd, so the reviewed repo is not agy's
 
 ```bash
 (
+  set -e                               # stop if mktemp, cd or the diff capture fails
   repo="$PWD"
   sandbox=$(mktemp -d)
   trap 'rm -rf "$sandbox"' EXIT        # remove the sandbox even on error/interrupt
@@ -56,6 +57,7 @@ Also run agy from a throwaway `mktemp -d` cwd, so the reviewed repo is not agy's
 ### Multiple Files
 ```bash
 (
+  set -e
   repo="$PWD"; sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT; cd "$sandbox"
   AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
   agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 120s -p "Review these files for bugs, security issues, performance problems, and design concerns. Be specific and actionable. Use only the material given here. Do not search the web. @\"$repo/src/middleware/auth.ts\" @\"$repo/src/services/user.ts\" @\"$repo/src/routes/api.ts\""
@@ -67,6 +69,7 @@ Also run agy from a throwaway `mktemp -d` cwd, so the reviewed repo is not agy's
 ```bash
 # PR review
 (
+  set -e
   sandbox=$(mktemp -d)
   trap 'rm -rf "$sandbox"' EXIT
   git diff main...HEAD > "$sandbox/changes.diff"   # capture before cd
@@ -77,6 +80,7 @@ Also run agy from a throwaway `mktemp -d` cwd, so the reviewed repo is not agy's
 
 # Specific commit range
 (
+  set -e
   sandbox=$(mktemp -d)
   trap 'rm -rf "$sandbox"' EXIT
   git diff HEAD~5 > "$sandbox/changes.diff"
@@ -108,6 +112,7 @@ Each example defines `AGY_DENY` inside its own subshell. Keep it that way: every
 ### Plan Review
 ```bash
 (
+  set -e
   sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT; cd "$sandbox"
   AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
   agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 120s -p "Review this implementation plan for a caching layer using Redis.
@@ -128,6 +133,7 @@ What are the weaknesses, edge cases, or risks I'm missing? Use only the material
 ### Code Review with Files
 ```bash
 (
+  set -e
   repo="$PWD"; sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT; cd "$sandbox"
   AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
   agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 120s -p "Review these files for bugs, security issues, performance problems, and design concerns. Be specific and actionable. Use only the material given here. Do not search the web. @\"$repo/src/middleware/auth.ts\" @\"$repo/src/services/user.ts\" @\"$repo/src/routes/api.ts\""
@@ -137,6 +143,7 @@ What are the weaknesses, edge cases, or risks I'm missing? Use only the material
 ### Solution Debate
 ```bash
 (
+  set -e
   sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT; cd "$sandbox"
   AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
   agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 120s -p "Compare Redis vs Memcached for session storage.
@@ -154,6 +161,7 @@ Provide objective tradeoff analysis and a recommendation with justification. Use
 ### Architecture Analysis
 ```bash
 (
+  set -e
   repo="$PWD"; sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT; cd "$sandbox"
   AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
   agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 120s -p "Analyze this module's architecture. Identify:
@@ -169,6 +177,7 @@ Use only the material given here. Do not search the web."
 ### PR Review
 ```bash
 (
+  set -e
   sandbox=$(mktemp -d)
   trap 'rm -rf "$sandbox"' EXIT
   git diff main...HEAD > "$sandbox/changes.diff"   # capture before cd
