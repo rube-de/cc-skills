@@ -38,7 +38,7 @@ else
   command -v codex >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} codex"
   SUBAGENT_BACKEND="native"
   DEEP_MODEL="opus"
-  TIMEOUT="120"
+  TIMEOUT="300"
   if [ -d "${CLAUDE_SKILL_DIR}/../../agents" ]; then
     ENABLED_SUBAGENTS="claude-deep-review claude-codebase-context review-scorer"
   else
@@ -211,7 +211,7 @@ Use `--blind` when you want to compare Claude's blind opinion against its tool-a
 ## Timeout and Failure Handling
 
 ### Per-Consultant Timeout
-- **Default timeout**: 120 seconds per consultant
+- **Default timeout**: 300 seconds per consultant
 - **If timeout**: Mark as failed, proceed with available responses
 
 ### Partial Success Modes
@@ -453,7 +453,7 @@ Return JSON: [{finding_id, score, reasoning}]
 
 ```
 1. Pre-flight checks (CLI availability)
-2. Spawn all available consultants in parallel (120s timeout each)
+2. Spawn all available consultants in parallel (300s timeout each)
 3. Handle rate limits with retry/backoff
 4. Collect responses (proceed with partial if needed)
 5. Apply weighted synthesis

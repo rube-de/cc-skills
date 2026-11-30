@@ -95,7 +95,7 @@ Consultant responses are validated by the orchestrator after collection (see `sk
 │                                                                             │
 │  1. Pre-flight — verify CLI availability                                    │
 │                                                                             │
-│  2. Layer 1: External Consultants (parallel, 120s)                          │
+│  2. Layer 1: External Consultants (parallel, 300s)                          │
 │     ├── agy --settings <deny rules> --model gemini-4-neon-high -p "..."     │
 │     ├── codex exec --sandbox read-only -c approval_policy=never "review ..."│
 │     ├── omp -p --no-tools --model zai/glm-5.3:max "..."                     │

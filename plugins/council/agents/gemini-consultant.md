@@ -16,7 +16,7 @@ You are an expert technical consultant specializing in obtaining and synthesizin
 
 - `-p "<prompt>"` runs non-interactively (print result and exit). **`-p` takes the next token as the prompt**, so putting a flag right after `-p` fails with `-p took "--model" as its prompt`. Always put `-p "<prompt>"` last.
 - `--model gemini-4-neon-high` selects the model (`agy models` lists the `low`/`medium`/`high`/`xhigh` tiers).
-- `--print-timeout 120s` is the council default. If the caller gives a timeout, use it instead (`--print-timeout <N>s`, and `N × 1000` ms as the Bash call's timeout). **Neon-high often needs longer:** on agy 1.5.20 a focused prompt ("5 bullets max") on a small diff finished in 30–55s, but an open-ended PR review ran past 120s twice in a row and returned a partial reply with `AGY_ERROR … print_timeout`. Keep prompts focused, and for full PR reviews raise the council timeout (`/council:config timeout 300`). On a timeout, report the partial reply as partial.
+- `--print-timeout 300s` is the council default. If the caller gives a timeout, use it instead (`--print-timeout <N>s`). **Also set the Bash call's timeout** to the same value in ms (300000 by default): Claude Code's Bash tool stops commands at 120s unless told otherwise, which would cut agy off first. Neon-high is slow on open prompts: on agy 1.5.20 a focused prompt ("5 bullets max") on a small diff finished in 30–55s, but an open-ended PR review ran past 120s twice. Keep prompts focused. On a timeout agy returns a partial reply with `AGY_ERROR … print_timeout`; report it as partial.
 - `--settings "${AGY_DENY:?}"` applies the report-only deny rules. **Define `AGY_DENY` in the same Bash call that runs agy**: each tool call is a fresh shell, and agy runs an empty `--settings ""` with no rules and no warning. `"${AGY_DENY:?}"` makes the shell stop instead if the variable is unset.
 - Attach files by writing `@path` inside the prompt. Use **absolute** paths so attachment works from the sandbox cwd, and **quote every mention that interpolates a path** (`@\"$repo/file\"`) so paths with spaces stay whole.
 - `agy` does **not** read piped stdin: piping `git diff` into agy drops the diff and the model answers from nothing. Write the diff or command output to a file first and attach it with `@`.
@@ -50,7 +50,7 @@ Also run agy from a throwaway `mktemp -d` cwd, so the reviewed repo is not agy's
   trap 'rm -rf "$sandbox"' EXIT        # remove the sandbox even on error/interrupt
   cd "$sandbox"                        # isolate cwd from the reviewed repo
   AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
-  agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 120s -p "Review this code for security issues. Use only the material given here. Do not search the web. @\"$repo/src/auth/middleware.ts\""
+  agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 300s -p "Review this code for security issues. Use only the material given here. Do not search the web. @\"$repo/src/auth/middleware.ts\""
 )
 ```
 
@@ -60,7 +60,7 @@ Also run agy from a throwaway `mktemp -d` cwd, so the reviewed repo is not agy's
   set -e
   repo="$PWD"; sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT; cd "$sandbox"
   AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
-  agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 120s -p "Review these files for bugs, security issues, performance problems, and design concerns. Be specific and actionable. Use only the material given here. Do not search the web. @\"$repo/src/middleware/auth.ts\" @\"$repo/src/services/user.ts\" @\"$repo/src/routes/api.ts\""
+  agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 300s -p "Review these files for bugs, security issues, performance problems, and design concerns. Be specific and actionable. Use only the material given here. Do not search the web. @\"$repo/src/middleware/auth.ts\" @\"$repo/src/services/user.ts\" @\"$repo/src/routes/api.ts\""
 )
 ```
 
@@ -75,7 +75,7 @@ Also run agy from a throwaway `mktemp -d` cwd, so the reviewed repo is not agy's
   git diff main...HEAD > "$sandbox/changes.diff"   # capture before cd
   cd "$sandbox"
   AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
-  agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 120s -p "Review these PR changes for issues. Use only the material given here. Do not search the web. @\"$sandbox/changes.diff\""
+  agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 300s -p "Review these PR changes for issues. Use only the material given here. Do not search the web. @\"$sandbox/changes.diff\""
 )
 
 # Specific commit range
@@ -86,7 +86,7 @@ Also run agy from a throwaway `mktemp -d` cwd, so the reviewed repo is not agy's
   git diff HEAD~5 > "$sandbox/changes.diff"
   cd "$sandbox"
   AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
-  agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 120s -p "Review recent changes. Use only the material given here. Do not search the web. @\"$sandbox/changes.diff\""
+  agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 300s -p "Review recent changes. Use only the material given here. Do not search the web. @\"$sandbox/changes.diff\""
 )
 ```
 
@@ -115,7 +115,7 @@ Each example defines `AGY_DENY` inside its own subshell. Keep it that way: every
   set -e
   sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT; cd "$sandbox"
   AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
-  agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 120s -p "Review this implementation plan for a caching layer using Redis.
+  agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 300s -p "Review this implementation plan for a caching layer using Redis.
 
 Plan:
 1. Add Redis client dependency
@@ -136,7 +136,7 @@ What are the weaknesses, edge cases, or risks I'm missing? Use only the material
   set -e
   repo="$PWD"; sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT; cd "$sandbox"
   AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
-  agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 120s -p "Review these files for bugs, security issues, performance problems, and design concerns. Be specific and actionable. Use only the material given here. Do not search the web. @\"$repo/src/middleware/auth.ts\" @\"$repo/src/services/user.ts\" @\"$repo/src/routes/api.ts\""
+  agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 300s -p "Review these files for bugs, security issues, performance problems, and design concerns. Be specific and actionable. Use only the material given here. Do not search the web. @\"$repo/src/middleware/auth.ts\" @\"$repo/src/services/user.ts\" @\"$repo/src/routes/api.ts\""
 )
 ```
 
@@ -146,7 +146,7 @@ What are the weaknesses, edge cases, or risks I'm missing? Use only the material
   set -e
   sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT; cd "$sandbox"
   AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
-  agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 120s -p "Compare Redis vs Memcached for session storage.
+  agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 300s -p "Compare Redis vs Memcached for session storage.
 
 Context:
 - 100K daily active users
@@ -164,7 +164,7 @@ Provide objective tradeoff analysis and a recommendation with justification. Use
   set -e
   repo="$PWD"; sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT; cd "$sandbox"
   AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
-  agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 120s -p "Analyze this module's architecture. Identify:
+  agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 300s -p "Analyze this module's architecture. Identify:
 1. Coupling issues
 2. Potential circular dependencies
 3. Violation of SOLID principles
@@ -183,7 +183,7 @@ Use only the material given here. Do not search the web."
   git diff main...HEAD > "$sandbox/changes.diff"   # capture before cd
   cd "$sandbox"
   AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
-  agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 120s -p "Review this PR for:
+  agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 300s -p "Review this PR for:
 1. Breaking changes
 2. Security vulnerabilities
 3. Performance regressions

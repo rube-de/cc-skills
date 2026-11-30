@@ -84,3 +84,8 @@ test("check-cli: glm enabled still needs omp, gemini alone does not", () => {
   expect(r.code).toBe(1);
   expect(r.out).toContain("omp");
 });
+
+test("get-timeout: defaults to 300s and rejects 0", () => {
+  expect(run("get-timeout").out).toBe("300\n");
+  expect(run("set-timeout", "0").code).not.toBe(0);
+});

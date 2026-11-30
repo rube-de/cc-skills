@@ -159,7 +159,7 @@ default_config() {
     }
   },
   "settings": {
-    "timeout_seconds": 120,
+    "timeout_seconds": 300,
     "quick_consultant": "auto"
   }
 }
@@ -711,7 +711,7 @@ cmd_get_timeout() {
   data="$(cmd_read "$@")"
   echo "$data" | jq -r '
     (.settings // {}).timeout_seconds as $t |
-    if ($t | type) == "number" and $t > 0 and ($t | floor) == $t then $t else 120 end
+    if ($t | type) == "number" and $t > 0 and ($t | floor) == $t then $t else 300 end
   '
 }
 
