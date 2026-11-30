@@ -8,7 +8,7 @@ CONFIG_UTIL="${SCRIPT_DIR}/council-config.sh"
 if ! command -v jq >/dev/null 2>&1 && ! command -v jaq >/dev/null 2>&1; then
   echo "Council plugin: missing both 'jq' and 'jaq' (required for configuration and dynamic dispatch). Falling back to basic CLI checks."
   missing=()
-  for cli in codex omp; do
+  for cli in codex agy omp; do
     command -v "$cli" >/dev/null 2>&1 || missing+=("$cli")
   done
   if [ ${#missing[@]} -gt 0 ]; then
@@ -26,7 +26,7 @@ if [ -x "$CONFIG_UTIL" ]; then
 else
   # Fallback if config utility unavailable
   missing=()
-  for cli in codex omp; do
+  for cli in codex agy omp; do
     command -v "$cli" >/dev/null 2>&1 || missing+=("$cli")
   done
   if [ ${#missing[@]} -gt 0 ]; then

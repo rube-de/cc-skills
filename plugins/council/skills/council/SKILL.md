@@ -1,6 +1,6 @@
 ---
 name: council
-description: Consult external AI council (Gemini 3.8 Flash, Codex, GLM-5.3, Kimi) for thorough reviews and consensus-driven decisions. Use ONLY when explicitly invoked with "/council" or when user says "consult the council", "invoke council", or "council review". Do NOT auto-trigger on generic phrases like "thorough review".
+description: Consult external AI council (Gemini 4 Neon, Codex, GLM-5.3, Kimi) for thorough reviews and consensus-driven decisions. Use ONLY when explicitly invoked with "/council" or when user says "consult the council", "invoke council", or "council review". Do NOT auto-trigger on generic phrases like "thorough review".
 argument-hint: "[review|plan|adversarial|consensus|quick|config] [security|architecture|bugs|quality] [--blind] [--allow-unscanned]"
 allowed-tools: Task, Read, Grep, Glob, Bash, TodoWrite, AskUserQuestion
 user-invocable: true
@@ -34,7 +34,7 @@ else
   echo "Notice: council-config.sh or jq/jaq unavailable (skill-only install). Using default consultants and models."
   ENABLED_CONSULTANTS="gemini codex"
   AVAILABLE_CONSULTANTS=""
-  command -v omp >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} gemini"
+  command -v agy >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} gemini"
   command -v codex >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} codex"
   SUBAGENT_BACKEND="native"
   DEEP_MODEL="opus"
@@ -76,7 +76,7 @@ if [ -x "$CONFIG_SCRIPT" ] && (command -v jq >/dev/null 2>&1 || command -v jaq >
   AVAILABLE_CONSULTANTS=$("$CONFIG_SCRIPT" get-available) || AVAILABLE_CONSULTANTS="unknown"
 else
   AVAILABLE_CONSULTANTS=""
-  command -v omp >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} gemini"
+  command -v agy >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} gemini"
   command -v codex >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} codex"
 fi
 if command -v gitleaks >/dev/null 2>&1; then
@@ -145,7 +145,7 @@ Invoked via CLI. Each brings a different AI model's perspective. All receive the
 
 | Agent | CLI | Strength | Expertise Weight |
 |-------|-----|----------|------------------|
-| `council:gemini-consultant` | `omp -p --no-tools --model google-antigravity/gemini-3.8-flash` | Architecture, security | Security: 0.9, Architecture: 0.85 |
+| `council:gemini-consultant` | `agy --settings "$AGY_DENY" --model gemini-4-neon-high -p "…"` | Architecture, security | Security: 0.9, Architecture: 0.85 |
 | `council:codex-consultant` | `codex` | PR review, bugs | Debugging: 0.9, Security: 0.8 |
 | `council:glm-consultant` | `omp -p --no-tools --model zai/glm-5.3:max` | Alternative views, algorithms | Algorithms: 0.85, Architecture: 0.80 |
 | `council:kimi-consultant` | `omp -p --no-tools --model kimi-code/k3` | Code analysis, algorithms | Code Quality: 0.80, Algorithms: 0.80 |

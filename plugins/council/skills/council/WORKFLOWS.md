@@ -40,7 +40,7 @@ if [ -x "$CONFIG_SCRIPT" ] && (command -v jq >/dev/null 2>&1 || command -v jaq >
   TIMEOUT=$("$CONFIG_SCRIPT" get-timeout)
 else
   AVAILABLE_CONSULTANTS=""
-  command -v omp >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} gemini"
+  command -v agy >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} gemini"
   command -v codex >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} codex"
   SUBAGENT_BACKEND="native"
   DEEP_MODEL="opus"
@@ -451,7 +451,7 @@ Then run the **Secret Scanning Gate** from SKILL.md (Configuration & Pre-Flight 
             ┌─────────┴──────────┐
             ▼                    ▼
      ┌──────────────┐   ┌──────────────────┐
-     │ Gemini Flash │   │ claude-codebase-  │
+     │ Gemini Neon  │   │ claude-codebase-  │
      │ (external)   │   │ context (sonnet)  │
      └──────┬───────┘   └────────┬─────────┘
             └────────┬───────────┘

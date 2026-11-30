@@ -150,7 +150,7 @@ When invoked without subcommands (or during first-run setup):
 
 3. **Present Status**:
    Display detected capabilities and current enablement state to the user:
-   - **Gemini 3.8 Flash**: omp CLI + Google Antigravity account / `GEMINI_API_KEY`
+   - **Gemini 4 Neon**: agy CLI + signed-in Antigravity account (`agy models` exits 0)
    - **Codex**: codex CLI + ChatGPT login (`codex login status`) / `OPENAI_API_KEY`
    - **GLM-5.3**: omp CLI + Z.AI account / `ZAI_API_KEY`
    - **Kimi K3**: omp CLI + Kimi Code account / `KIMI_API_KEY`
@@ -158,7 +158,7 @@ When invoked without subcommands (or during first-run setup):
 4. **Ask User for Consultant Selection**:
    Prompt user with `AskUserQuestion`:
    - "Which external consultants do you want to enable for Council reviews?"
-   - Multi-select options showing detected recommendation (e.g. `Gemini 3.8 Flash (Recommended: Active)`, `Codex (Recommended: Active)`, `GLM-5.3`, `Kimi K3`).
+   - Multi-select options showing detected recommendation (e.g. `Gemini 4 Neon (Recommended: Active)`, `Codex (Recommended: Active)`, `GLM-5.3`, `Kimi K3`).
 
 5. **Ask Preferred Quick Mode Consultant**:
    Prompt user with `AskUserQuestion`:
