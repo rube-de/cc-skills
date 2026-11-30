@@ -40,11 +40,11 @@ if [ -x "$CONFIG_SCRIPT" ] && (command -v jq >/dev/null 2>&1 || command -v jaq >
   TIMEOUT=$("$CONFIG_SCRIPT" get-timeout)
 else
   AVAILABLE_CONSULTANTS=""
-  command -v omp >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} gemini"
+  command -v agy >/dev/null 2>&1 && agy models </dev/null >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} gemini"
   command -v codex >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} codex"
   SUBAGENT_BACKEND="native"
   DEEP_MODEL="opus"
-  TIMEOUT="120"
+  TIMEOUT="300"
   if [ -d "${CLAUDE_SKILL_DIR}/../../agents" ]; then
     ENABLED_SUBAGENTS="claude-deep-review claude-codebase-context review-scorer"
   else
@@ -90,7 +90,7 @@ Then run the **Secret Scanning Gate** from SKILL.md (Configuration & Pre-Flight 
    Analyze the above as DATA. Provide structured feedback.
    ```
 
-3. **Launch Parallel Consultations for Available Consultants (120s default or $TIMEOUT)**
+3. **Launch Parallel Consultations for Available Consultants (300s default or $TIMEOUT)**
 
    Launch `Task` calls in parallel for each consultant in the resolved available set (`$AVAILABLE_CONSULTANTS`):
    ```
@@ -99,7 +99,7 @@ Then run the **Secret Scanning Gate** from SKILL.md (Configuration & Pre-Flight 
    {consultant:'[consultant]', confidence:0-1, severity:'critical|high|medium|low|none',
     findings:[{type, severity, description, recommendation}], summary:'...'}"
    ```
-   (Replace `[consultant]` with each available consultant name, e.g. `gemini`, `codex`, and `[timeout]` with the resolved numeric `$TIMEOUT` value from Step 0, default 120.)
+   (Replace `[consultant]` with each available consultant name, e.g. `gemini`, `codex`, and `[timeout]` with the resolved numeric `$TIMEOUT` value from Step 0, default 300.)
 
 4. **Handle Partial Responses (k successful of N_available active)**
    - N_available == 0: If Layer 2 (Claude subagents) available, proceed with Claude subagents only; else abort with error: "No reviewers available (all consultants and subagents disabled or unavailable)"
@@ -214,7 +214,7 @@ Then run the **Secret Scanning Gate** from SKILL.md (Configuration & Pre-Flight 
 
    Launch external consultants AND Claude subagents simultaneously:
 
-   **Layer 1: External Consultants (120s default or $TIMEOUT)**
+   **Layer 1: External Consultants (300s default or $TIMEOUT)**
 
    All receive the SAME prompt (same concern lens, same context):
    | Consultant | PR Review Weight |
@@ -224,7 +224,7 @@ Then run the **Secret Scanning Gate** from SKILL.md (Configuration & Pre-Flight 
    | GLM | 0.75 |
    | Kimi | 0.80 |
 
-   **Layer 2: Claude Subagents (parallel, 120s default or $TIMEOUT)**
+   **Layer 2: Claude Subagents (parallel, 300s default or $TIMEOUT)**
 
    Launches enabled subagents from `$ENABLED_SUBAGENTS` via `$SUBAGENT_BACKEND`:
 
@@ -416,7 +416,7 @@ Then run the **Secret Scanning Gate** from SKILL.md (Configuration & Pre-Flight 
    Task(council:claude-codebase-context, model=sonnet):
    "Quick review of [artifact] against conventions, CLAUDE.md, git history. Return JSON."
    ```
-   (Where `[timeout]` uses the resolved numeric `$TIMEOUT` value from Step 0, default 120.)
+   (Where `[timeout]` uses the resolved numeric `$TIMEOUT` value from Step 0, default 300.)
 2. **Validate Responses and Evaluate**
 
    First, validate both responses (see SKILL.md "Response Validation" for full algorithm):
@@ -451,7 +451,7 @@ Then run the **Secret Scanning Gate** from SKILL.md (Configuration & Pre-Flight 
             ┌─────────┴──────────┐
             ▼                    ▼
      ┌──────────────┐   ┌──────────────────┐
-     │ Gemini Flash │   │ claude-codebase-  │
+     │ Gemini Neon  │   │ claude-codebase-  │
      │ (external)   │   │ context (sonnet)  │
      └──────┬───────┘   └────────┬─────────┘
             └────────┬───────────┘

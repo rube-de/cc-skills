@@ -6,7 +6,7 @@
 [![Commands](https://img.shields.io/badge/Commands-1-purple.svg)](#skills--commands)
 [![Hooks](https://img.shields.io/badge/Hooks-1-orange.svg)](#hooks)
 
-Orchestrate multiple AI consultants (Gemini 3.8 Flash, Codex, GLM-5.3, Kimi K3) and specialized Claude subagents for consensus-driven code reviews, plan validation, and architectural decisions.
+Orchestrate multiple AI consultants (Gemini 4 Neon, Codex, GLM-5.3, Kimi K3) and specialized Claude subagents for consensus-driven code reviews, plan validation, and architectural decisions.
 
 > [!NOTE]
 > **Dual-Layer Architecture**: External consultants provide model diversity across 4 different AI providers, while internal Claude subagents provide deep, tool-assisted analysis — one for security/bugs/performance, one for quality/compliance/history/docs.
@@ -18,7 +18,7 @@ Orchestrate multiple AI consultants (Gemini 3.8 Flash, Codex, GLM-5.3, Kimi K3) 
 **Layer 1 — External Consultants** (model diversity, same prompt):
 | Consultant | CLI | Strength |
 |------------|-----|----------|
-| Gemini 3.8 Flash | `omp -p --no-tools --model google-antigravity/gemini-3.8-flash` | Architecture, security, fast analysis |
+| Gemini 4 Neon | `agy`, model `gemini-4-neon-high`, deny rules required ([full command](agents/gemini-consultant.md#report-only-sandbox-required)) | Architecture, security |
 | Codex | `codex` | PR review, bug detection, security |
 | GLM-5.3 | `omp -p --no-tools --model zai/glm-5.3:max` | Alternative perspectives, algorithms |
 | Kimi K3 | `omp -p --no-tools --model kimi-code/k3` | Long-context reasoning, creative solutions |
@@ -95,8 +95,8 @@ Consultant responses are validated by the orchestrator after collection (see `sk
 │                                                                             │
 │  1. Pre-flight — verify CLI availability                                    │
 │                                                                             │
-│  2. Layer 1: External Consultants (parallel, 120s)                          │
-│     ├── omp -p --no-tools --model .../gemini-3.8-flash                      │
+│  2. Layer 1: External Consultants (parallel, 300s)                          │
+│     ├── agy --settings <deny rules> --model gemini-4-neon-high -p "..."     │
 │     ├── codex exec --sandbox read-only -c approval_policy=never "review ..."│
 │     ├── omp -p --no-tools --model zai/glm-5.3:max "..."                     │
 │     └── omp -p --no-tools --model kimi-code/k3 "..."                        │
@@ -187,17 +187,18 @@ The plugin operates in partial-success mode — it proceeds with whichever consu
 | Claude Code | Yes | Plugin host |
 | jq (or jaq) | Yes | JSON configuration parsing |
 | codex CLI | Recommended | Codex consultant |
-| omp CLI | Recommended | Gemini, GLM-5.3, and Kimi consultants (3 of 4) |
+| `agy` CLI | Recommended | Gemini consultant (signed-in Antigravity account) |
+| omp CLI | Recommended | GLM-5.3 and Kimi consultants (2 of 4) |
 ## Troubleshooting
 
 | Issue | Cause | Solution |
 |-------|-------|----------|
-| "No consultants available" | No external CLIs installed | Install at least one: codex or omp |
+| "No consultants available" | No external CLIs installed | Install at least one: codex, agy (signed in to Antigravity) or omp |
 | Consultant returns empty output | Rate limiting or timeout | Automatic retry with exponential backoff; check API quotas |
 | Low confidence scores | Vague review scope | Use concern-specific mode: `/council review security` |
 | Too many false positives | Broad review on large diff | Use `/council quick` for parallel triage (2-agent lightweight review) |
 | `<consultant>: INVALID — invalid_response_format` | Consultant reply wasn't the expected JSON | The orchestrator counts it as failed and continues with the others (no retry); check the CLI version |
-| Pre-flight warning on start | CLI not in PATH | Verify installation: `which codex omp` |
+| Pre-flight warning on start | CLI not in PATH | Verify installation: `which agy codex omp` |
 
 ## References
 

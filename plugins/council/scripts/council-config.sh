@@ -159,7 +159,7 @@ default_config() {
     }
   },
   "settings": {
-    "timeout_seconds": 120,
+    "timeout_seconds": 300,
     "quick_consultant": "auto"
   }
 }
@@ -296,18 +296,12 @@ cmd_detect() {
     fi
   }
 
-  # Check gemini
-  has_gemini_cli="$has_omp_cli"
+  # Check gemini (agy CLI; `agy models` exits 1 when signed out)
+  has_gemini_cli=false
   has_gemini_auth=false
-  if [ "$has_omp_cli" = "true" ]; then
-    if [ -n "$GEMINI_API_KEY" ]; then
-      has_gemini_auth=true
-    else
-      fetch_omp_usage
-      if printf '%s\n' "$omp_usage" | grep -qi "Google Antigravity"; then
-        has_gemini_auth=true
-      fi
-    fi
+  if command -v agy >/dev/null 2>&1; then
+    has_gemini_cli=true
+    agy models </dev/null >/dev/null 2>&1 && has_gemini_auth=true
   fi
 
   # Check glm
@@ -445,8 +439,9 @@ cmd_show() {
     model_info=""
     case "$c" in
       gemini)
-        model_info="google-antigravity/gemini-3.8-flash"
-        command -v omp >/dev/null 2>&1 && has_cli="installed"
+        cli_type="agy"
+        model_info="gemini-4-neon-high"
+        command -v agy >/dev/null 2>&1 && has_cli="installed"
         ;;
       codex)
         cli_type="codex"
@@ -716,7 +711,7 @@ cmd_get_timeout() {
   data="$(cmd_read "$@")"
   echo "$data" | jq -r '
     (.settings // {}).timeout_seconds as $t |
-    if ($t | type) == "number" and $t > 0 and ($t | floor) == $t then $t else 120 end
+    if ($t | type) == "number" and $t > 0 and ($t | floor) == $t then $t else 300 end
   '
 }
 
@@ -744,18 +739,23 @@ cmd_check_cli() {
   enabled_consultants="$(cmd_get_enabled "$@")"
 
   need_codex=false
+  need_agy=false
   need_omp=false
 
   for c in $enabled_consultants; do
     case "$c" in
       codex) need_codex=true ;;
-      gemini|glm|kimi) need_omp=true ;;
+      gemini) need_agy=true ;;
+      glm|kimi) need_omp=true ;;
     esac
   done
 
   missing=()
   if [ "$need_codex" = "true" ]; then
     command -v codex >/dev/null 2>&1 || missing+=("codex")
+  fi
+  if [ "$need_agy" = "true" ]; then
+    command -v agy >/dev/null 2>&1 || missing+=("agy")
   fi
   if [ "$need_omp" = "true" ]; then
     command -v omp >/dev/null 2>&1 || missing+=("omp")

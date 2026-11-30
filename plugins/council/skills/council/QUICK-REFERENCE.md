@@ -109,7 +109,7 @@ Configure active consultants anytime with `/council:config` (or `/council config
 │        │                        + concern modes (security, bugs...)  │
 │        │                        + auto-escalation + scoring          │
 │        │                                                             │
-│  Quick validation?  ─────────► Parallel Triage (Flash + Claude)     │
+│  Quick validation?  ─────────► Parallel Triage (Gemini + Claude)    │
 │        │                              Calls: 2+ (escalates if needed)│
 │        │                                                             │
 │  Need trade-offs? ───────────► Adversarial                          │
@@ -323,17 +323,30 @@ Weighted → CRITICAL (Gemini's expertise dominates)
 cat file | codex exec --sandbox read-only -c approval_policy=never "prompt"
 git diff | codex exec --sandbox read-only -c approval_policy=never "review changes"
 
-# Gemini, GLM, Kimi (all omp-backed) — omp does NOT read piped stdin, and --no-tools
+# Gemini (agy) — agy does NOT read piped stdin, and print mode auto-approves every
+# tool unless the deny rules are passed. Always pass AGY_DENY, put -p "<prompt>" last,
+# run from a throwaway sandbox and attach content by absolute @path — see
+# gemini-consultant.md "Report-Only Sandbox".
+(
+  set -e
+  sandbox=$(mktemp -d)
+  trap 'rm -rf "$sandbox"' EXIT
+  git diff main...HEAD > "$sandbox/changes.diff"   # capture before cd
+  cd "$sandbox"
+  AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
+  agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 300s -p "prompt. Use only the material given here. Do not search the web. @\"$sandbox/changes.diff\""
+)
+
+# GLM, Kimi (omp-backed) — omp does NOT read piped stdin, and --no-tools
 # does NOT block .omp/tools/.claude/tools discovery. Always run from a throwaway
 # sandbox and attach content by absolute @path — see the consultant's own doc
-# (gemini-consultant.md / glm-consultant.md / kimi-consultant.md) "Report-Only Sandbox".
+# (glm-consultant.md / kimi-consultant.md) "Report-Only Sandbox".
 (
   sandbox=$(mktemp -d)
   trap 'rm -rf "$sandbox"' EXIT
   git diff main...HEAD > "$sandbox/changes.diff"   # capture before cd
   cd "$sandbox"
 
-  omp -p --no-tools --model google-antigravity/gemini-3.8-flash "prompt @\"$sandbox/changes.diff\""
   omp -p --no-tools --model zai/glm-5.3:max "prompt @\"$sandbox/changes.diff\""
   omp -p --no-tools --model kimi-code/k3 "prompt @\"$sandbox/changes.diff\""
 )
@@ -346,7 +359,7 @@ Before sending to external AIs:
 - [ ] Pre-flight CLI check passed
 - [ ] Secret Scanning Gate passed (gitleaks clean, or user-approved `--allow-unscanned`)
 - [ ] Content wrapped in XML delimiters
-- [ ] Timeout set (120s default)
+- [ ] Timeout set (300s default)
 - [ ] Rate limit strategy selected (parallel vs staggered)
 - [ ] False positive taxonomy included in prompt (review workflows)
 - [ ] Git history context gathered (review workflows)
