@@ -158,7 +158,7 @@ gh pr view <PR#> --json title,body,headRefName,baseRefName,files,additions,delet
 ```
 
 **3c. Discover CLAUDE.md files:**
-Search for CLAUDE.md files in the repo root and in directories containing changed files. Use `Glob` to find `**/CLAUDE.md` and `Read` to load the root CLAUDE.md and any others relevant to the changed files. **Preserve scope:** prefix each file's contents with its path (e.g., `### /CLAUDE.md`, `### /packages/api/CLAUDE.md`) so agents know which rules apply to which directories.
+Search for CLAUDE.md files in the repo root and in directories containing changed files. Use `Glob` to find `**/CLAUDE.md` and `Read` to load the root CLAUDE.md and any others relevant to the changed files. **Preserve scope:** prefix each file's contents with its path (e.g., `### /CLAUDE.md`, `### /packages/api/CLAUDE.md`) so agents know which rules apply to which directories. If the repo root has a `CODING_STANDARDS.md`, `Read` it too and append it under `### /CODING_STANDARDS.md`: it holds the repo's review rules.
 
 **3d. Fetch existing PR comments:**
 Run the `fetch-pr-comments.sh` script to retrieve all existing comments on this PR (inline review comments, PR-level comments, and review bodies from all authors):
