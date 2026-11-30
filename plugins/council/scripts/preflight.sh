@@ -12,7 +12,7 @@ if ! command -v jq >/dev/null 2>&1 && ! command -v jaq >/dev/null 2>&1; then
     command -v "$cli" >/dev/null 2>&1 || missing+=("$cli")
   done
   if [ ${#missing[@]} -gt 0 ]; then
-    echo "Council plugin: missing CLIs: ${missing[*]}."
+    echo "Council plugin: CLIs not on PATH: ${missing[*]}. No config could be read, so every consultant's CLI was checked; only consultants that need a missing CLI are unavailable."
   fi
   exit 0
 fi
@@ -30,7 +30,7 @@ else
     command -v "$cli" >/dev/null 2>&1 || missing+=("$cli")
   done
   if [ ${#missing[@]} -gt 0 ]; then
-    echo "Council plugin: missing CLIs: ${missing[*]}. Some consultants will be unavailable."
+    echo "Council plugin: CLIs not on PATH: ${missing[*]}. No config could be read, so every consultant's CLI was checked; only consultants that need a missing CLI are unavailable."
   fi
 fi
 

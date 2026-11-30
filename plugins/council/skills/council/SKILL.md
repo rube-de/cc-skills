@@ -34,7 +34,7 @@ else
   echo "Notice: council-config.sh or jq/jaq unavailable (skill-only install). Using default consultants and models."
   ENABLED_CONSULTANTS="gemini codex"
   AVAILABLE_CONSULTANTS=""
-  command -v agy >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} gemini"
+  command -v agy >/dev/null 2>&1 && agy models </dev/null >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} gemini"
   command -v codex >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} codex"
   SUBAGENT_BACKEND="native"
   DEEP_MODEL="opus"
@@ -76,7 +76,7 @@ if [ -x "$CONFIG_SCRIPT" ] && (command -v jq >/dev/null 2>&1 || command -v jaq >
   AVAILABLE_CONSULTANTS=$("$CONFIG_SCRIPT" get-available) || AVAILABLE_CONSULTANTS="unknown"
 else
   AVAILABLE_CONSULTANTS=""
-  command -v agy >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} gemini"
+  command -v agy >/dev/null 2>&1 && agy models </dev/null >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} gemini"
   command -v codex >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} codex"
 fi
 if command -v gitleaks >/dev/null 2>&1; then
