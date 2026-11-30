@@ -17,7 +17,7 @@ You are an expert technical consultant specializing in obtaining and synthesizin
 - `-p "<prompt>"` runs non-interactively (print result and exit). **`-p` takes the next token as the prompt**, so putting a flag right after `-p` fails with `-p took "--model" as its prompt`. Always put `-p "<prompt>"` last.
 - `--model gemini-4-neon-high` selects the model (`agy models` lists the `low`/`medium`/`high`/`xhigh` tiers).
 - `--print-timeout 120s` matches the council default timeout. If reviews regularly run past it, raise the council timeout with `/council:config timeout`.
-- `--settings "$AGY_DENY"` applies the report-only deny rules. **Pass it on every call** (see "Report-Only Sandbox").
+- `--settings "$AGY_DENY"` applies the report-only deny rules. **Define `AGY_DENY` in the same Bash call that runs agy**: each tool call is a fresh shell, and an unset variable gives `--settings ""`, which agy runs with no rules and no warning.
 - Attach files by writing `@path` inside the prompt. Use **absolute** paths so attachment works from the sandbox cwd, and **quote every mention that interpolates a path** (`@\"$repo/file\"`) so paths with spaces stay whole.
 - `agy` does **not** read piped stdin: piping `git diff` into agy drops the diff and the model answers from nothing. Write the diff or command output to a file first and attach it with `@`.
 
@@ -88,6 +88,7 @@ Also run agy from a throwaway `mktemp -d` cwd, so the reviewed repo is not agy's
 ### Interactive Mode
 You drive an interactive session against your **trusted** working tree, so the sandbox cwd is optional. Keep the deny rules on:
 ```bash
+AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
 agy --settings "$AGY_DENY" --model gemini-4-neon-high  # Start interactive session (omit -p)
 ```
 
@@ -101,12 +102,13 @@ agy --settings "$AGY_DENY" --model gemini-4-neon-high  # Start interactive sessi
 
 ## Workflow Examples
 
-Each example assumes `AGY_DENY` is set as in "Report-Only Sandbox".
+Each example defines `AGY_DENY` inside its own subshell. Keep it that way: every Bash tool call starts a fresh shell, and agy treats an empty `--settings ""` as no rules at all.
 
 ### Plan Review
 ```bash
 (
   sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT; cd "$sandbox"
+  AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
   agy --settings "$AGY_DENY" --model gemini-4-neon-high --print-timeout 120s -p "Review this implementation plan for a caching layer using Redis.
 
 Plan:
@@ -126,6 +128,7 @@ What are the weaknesses, edge cases, or risks I'm missing?"
 ```bash
 (
   repo="$PWD"; sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT; cd "$sandbox"
+  AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
   agy --settings "$AGY_DENY" --model gemini-4-neon-high --print-timeout 120s -p "Review these files for bugs, security issues, performance problems, and design concerns. Be specific and actionable. @\"$repo/src/middleware/auth.ts\" @\"$repo/src/services/user.ts\" @\"$repo/src/routes/api.ts\""
 )
 ```
@@ -134,6 +137,7 @@ What are the weaknesses, edge cases, or risks I'm missing?"
 ```bash
 (
   sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT; cd "$sandbox"
+  AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
   agy --settings "$AGY_DENY" --model gemini-4-neon-high --print-timeout 120s -p "Compare Redis vs Memcached for session storage.
 
 Context:
@@ -150,6 +154,7 @@ Provide objective tradeoff analysis and a recommendation with justification."
 ```bash
 (
   repo="$PWD"; sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT; cd "$sandbox"
+  AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
   agy --settings "$AGY_DENY" --model gemini-4-neon-high --print-timeout 120s -p "Analyze this module's architecture. Identify:
 1. Coupling issues
 2. Potential circular dependencies
@@ -166,6 +171,7 @@ Provide objective tradeoff analysis and a recommendation with justification."
   trap 'rm -rf "$sandbox"' EXIT
   git diff main...HEAD > "$sandbox/changes.diff"   # capture before cd
   cd "$sandbox"
+  AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
   agy --settings "$AGY_DENY" --model gemini-4-neon-high --print-timeout 120s -p "Review this PR for:
 1. Breaking changes
 2. Security vulnerabilities
