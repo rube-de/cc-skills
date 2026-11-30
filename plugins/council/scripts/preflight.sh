@@ -5,8 +5,8 @@
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 CONFIG_UTIL="${SCRIPT_DIR}/council-config.sh"
 
-if ! command -v jq >/dev/null 2>&1 && ! command -v jaq >/dev/null 2>&1; then
-  echo "Council plugin: missing both 'jq' and 'jaq' (required for configuration and dynamic dispatch). Falling back to basic CLI checks."
+# Used when no config can be read, so it checks the CLI of every consultant.
+check_every_cli() {
   missing=()
   for cli in codex agy omp; do
     command -v "$cli" >/dev/null 2>&1 || missing+=("$cli")
@@ -14,6 +14,11 @@ if ! command -v jq >/dev/null 2>&1 && ! command -v jaq >/dev/null 2>&1; then
   if [ ${#missing[@]} -gt 0 ]; then
     echo "Council plugin: CLIs not on PATH: ${missing[*]}. No config could be read, so every consultant's CLI was checked; only consultants that need a missing CLI are unavailable."
   fi
+}
+
+if ! command -v jq >/dev/null 2>&1 && ! command -v jaq >/dev/null 2>&1; then
+  echo "Council plugin: missing both 'jq' and 'jaq' (required for configuration and dynamic dispatch). Falling back to basic CLI checks."
+  check_every_cli
   exit 0
 fi
 
@@ -25,13 +30,7 @@ if [ -x "$CONFIG_UTIL" ]; then
   "$CONFIG_UTIL" check-cli || true
 else
   # Fallback if config utility unavailable
-  missing=()
-  for cli in codex agy omp; do
-    command -v "$cli" >/dev/null 2>&1 || missing+=("$cli")
-  done
-  if [ ${#missing[@]} -gt 0 ]; then
-    echo "Council plugin: CLIs not on PATH: ${missing[*]}. No config could be read, so every consultant's CLI was checked; only consultants that need a missing CLI are unavailable."
-  fi
+  check_every_cli
 fi
 
 exit 0

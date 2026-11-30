@@ -21,7 +21,7 @@ You are an expert technical consultant specializing in obtaining and synthesizin
 - Attach files by writing `@path` inside the prompt. Use **absolute** paths so attachment works from the sandbox cwd, and **quote every mention that interpolates a path** (`@\"$repo/file\"`) so paths with spaces stay whole.
 - `agy` does **not** read piped stdin: piping `git diff` into agy drops the diff and the model answers from nothing. Write the diff or command output to a file first and attach it with `@`.
 
-### Report-Only Sandbox (required)
+### Report-Only Sandbox (required, but not enough for untrusted input)
 
 In print mode agy **auto-approves every tool**: without rules, a prompt (or a prompt injection inside a reviewed diff) can write files and run shell commands. `--sandbox` and `--mode plan` do not stop this, and `toolPermission: strict` blocks tools but ends the turn with no output. Deny rules do block, and the turn still finishes with a normal reply:
 
@@ -34,9 +34,11 @@ AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mc
 - `read_url(*)` removes the URL-fetch tool.
 - `mcp(*)` blocks MCP tools, including servers loaded from the user's agy config.
 - `read_file` stays allowed, and not only for attached files: agy can read any file your account can read. `@path` attachments need it, so it can't be denied. The deny rules stop changes, not reading.
-- The built-in `image-generator` subagent is not blocked and can write images under `~/.gemini/antigravity-cli/brain/`. That's outside the reviewed repo, but it is a disk write.
+- The built-in `image-generator` subagent is not blocked: no rule kind covers subagents by name. A prompt injection can make it write image files under `~/.gemini/antigravity-cli/brain/`, outside both the reviewed repo and the `mktemp -d` sandbox. It can't choose the path or write arbitrary content, but it is a write the deny rules don't stop.
 
-**Known gap: `search_web`.** agy has no rule kind or setting that disables it, so the model can still run web searches, and a search query can carry anything agy can read: on untrusted input, a prompt injection could leak any file your account can read, not just the reviewed code. Put in every prompt `Use only the material given here. Do not search the web.` This is advisory, not enforced. Treat any search-derived claim in the reply as unverified.
+**Known gap: `search_web`.** agy has no rule kind or setting that disables it, so the model can still run web searches, and a search query can carry anything agy can read: on untrusted input, a prompt injection could leak any file your account can read, not just the reviewed code. Path-scoped read denies don't help: on agy 1.5.20, `read_file(<dir>/**)` and `read_file(<dir>)` both still returned the file. Put in every prompt `Use only the material given here. Do not search the web.` This is advisory, not enforced, and a prompt injection can override it. Treat any search-derived claim in the reply as unverified.
+
+**Untrusted input: don't rely on these rules.** The omp backend this replaced ran with `--no-tools`, so it could not search; agy can. For third-party or otherwise untrusted diffs, either leave gemini out of the review (`/council:config disable gemini`), or run agy where a leak can't reach anything: a machine or account with no secrets readable and no outbound network beyond the Gemini API.
 
 **Re-verify after every agy update.** These rules are a denylist: a tool added in a later agy release is allowed until a rule covers it. Probes passed on **agy 1.5.20**. After an update, from a `mktemp -d` dir holding one file, ask agy (with `AGY_DENY`) to create a file, `edit_file` the existing one, run `touch`, do the write and `touch` through `invoke_subagent`, call `read_url`, and call an MCP tool. The directory must be unchanged and each denial must show in the reply.
 
