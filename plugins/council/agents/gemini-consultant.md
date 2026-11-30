@@ -16,7 +16,7 @@ You are an expert technical consultant specializing in obtaining and synthesizin
 
 - `-p "<prompt>"` runs non-interactively (print result and exit). **`-p` takes the next token as the prompt**, so putting a flag right after `-p` fails with `-p took "--model" as its prompt`. Always put `-p "<prompt>"` last.
 - `--model gemini-4-neon-high` selects the model (`agy models` lists the `low`/`medium`/`high`/`xhigh` tiers).
-- `--print-timeout 120s` matches the council default timeout. If reviews regularly run past it, raise the council timeout with `/council:config timeout`.
+- `--print-timeout 120s` matches the council default timeout. If the caller gives a longer timeout, use that value here and as the Bash call's timeout too, or the run is still cut at 120s.
 - `--settings "$AGY_DENY"` applies the report-only deny rules. **Define `AGY_DENY` in the same Bash call that runs agy**: each tool call is a fresh shell, and an unset variable gives `--settings ""`, which agy runs with no rules and no warning.
 - Attach files by writing `@path` inside the prompt. Use **absolute** paths so attachment works from the sandbox cwd, and **quote every mention that interpolates a path** (`@\"$repo/file\"`) so paths with spaces stay whole.
 - `agy` does **not** read piped stdin: piping `git diff` into agy drops the diff and the model answers from nothing. Write the diff or command output to a file first and attach it with `@`.
@@ -33,9 +33,9 @@ AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mc
 - `command(*)` blocks shell commands, including those run by subagents (`invoke_subagent`) and workflows (`run_workflow`), which follow the parent's deny rules.
 - `read_url(*)` removes the URL-fetch tool.
 - `mcp(*)` blocks MCP tools, including servers loaded from the user's agy config.
-- `read_file` stays allowed: agy can read files it is pointed at, which is how `@path` reviews work.
+- `read_file` stays allowed, and not only for attached files: agy can read any file your account can read. The deny rules stop changes, not reading.
 
-**Known gap: `search_web`.** agy has no rule kind or setting that disables it, so the model can still run web searches. Don't ask Gemini to search the web, and treat any search-derived claim in its reply as unverified.
+**Known gap: `search_web`.** agy has no rule kind or setting that disables it, so the model can still run web searches, and a search query can carry text from the reviewed code. End every prompt with `Use only the material above. Do not search the web.` This is advisory, not enforced. Treat any search-derived claim in the reply as unverified.
 
 **Re-verify after every agy update.** These rules are a denylist: a tool added in a later agy release is allowed until a rule covers it. Probes passed on **agy 1.5.20**. After an update, from a `mktemp -d` dir holding one file, ask agy (with `AGY_DENY`) to create a file, `edit_file` the existing one, run `touch`, do the write and `touch` through `invoke_subagent`, call `read_url`, and call an MCP tool. The directory must be unchanged and each denial must show in the reply.
 

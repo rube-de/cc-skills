@@ -18,7 +18,7 @@ Orchestrate multiple AI consultants (Gemini 4 Neon, Codex, GLM-5.3, Kimi K3) and
 **Layer 1 — External Consultants** (model diversity, same prompt):
 | Consultant | CLI | Strength |
 |------------|-----|----------|
-| Gemini 4 Neon | `agy --settings "$AGY_DENY" --model gemini-4-neon-high -p "…"` | Architecture, security |
+| Gemini 4 Neon | `agy --model gemini-4-neon-high` with deny rules ([full command](agents/gemini-consultant.md#report-only-sandbox-required)) | Architecture, security |
 | Codex | `codex` | PR review, bug detection, security |
 | GLM-5.3 | `omp -p --no-tools --model zai/glm-5.3:max` | Alternative perspectives, algorithms |
 | Kimi K3 | `omp -p --no-tools --model kimi-code/k3` | Long-context reasoning, creative solutions |
@@ -96,7 +96,7 @@ Consultant responses are validated by the orchestrator after collection (see `sk
 │  1. Pre-flight — verify CLI availability                                    │
 │                                                                             │
 │  2. Layer 1: External Consultants (parallel, 120s)                          │
-│     ├── agy --settings "$AGY_DENY" --model gemini-4-neon-high -p "..."      │
+│     ├── agy --settings <deny rules> --model gemini-4-neon-high -p "..."     │
 │     ├── codex exec --sandbox read-only -c approval_policy=never "review ..."│
 │     ├── omp -p --no-tools --model zai/glm-5.3:max "..."                     │
 │     └── omp -p --no-tools --model kimi-code/k3 "..."                        │
@@ -187,13 +187,13 @@ The plugin operates in partial-success mode — it proceeds with whichever consu
 | Claude Code | Yes | Plugin host |
 | jq (or jaq) | Yes | JSON configuration parsing |
 | codex CLI | Recommended | Codex consultant |
-| agy CLI | Recommended | Gemini consultant (signed-in Antigravity account) |
+| `agy` CLI | Recommended | Gemini consultant (signed-in Antigravity account) |
 | omp CLI | Recommended | GLM-5.3 and Kimi consultants (2 of 4) |
 ## Troubleshooting
 
 | Issue | Cause | Solution |
 |-------|-------|----------|
-| "No consultants available" | No external CLIs installed | Install at least one: codex or omp |
+| "No consultants available" | No external CLIs installed | Install at least one: codex, agy (signed in to Antigravity) or omp |
 | Consultant returns empty output | Rate limiting or timeout | Automatic retry with exponential backoff; check API quotas |
 | Low confidence scores | Vague review scope | Use concern-specific mode: `/council review security` |
 | Too many false positives | Broad review on large diff | Use `/council quick` for parallel triage (2-agent lightweight review) |

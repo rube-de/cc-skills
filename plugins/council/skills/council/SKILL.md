@@ -145,7 +145,7 @@ Invoked via CLI. Each brings a different AI model's perspective. All receive the
 
 | Agent | CLI | Strength | Expertise Weight |
 |-------|-----|----------|------------------|
-| `council:gemini-consultant` | `agy --settings "$AGY_DENY" --model gemini-4-neon-high -p "…"` | Architecture, security | Security: 0.9, Architecture: 0.85 |
+| `council:gemini-consultant` | `agy --model gemini-4-neon-high` with deny rules (full command in the agent doc) | Architecture, security | Security: 0.9, Architecture: 0.85 |
 | `council:codex-consultant` | `codex` | PR review, bugs | Debugging: 0.9, Security: 0.8 |
 | `council:glm-consultant` | `omp -p --no-tools --model zai/glm-5.3:max` | Alternative views, algorithms | Algorithms: 0.85, Architecture: 0.80 |
 | `council:kimi-consultant` | `omp -p --no-tools --model kimi-code/k3` | Code analysis, algorithms | Code Quality: 0.80, Algorithms: 0.80 |

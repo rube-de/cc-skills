@@ -21,11 +21,14 @@ beforeEach(() => {
 
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-function stub(name, exitCode = 0) {
+function stub(name, body) {
   const path = join(bin, name);
-  writeFileSync(path, `#!/bin/sh\nexit ${exitCode}\n`);
+  writeFileSync(path, `#!/bin/sh\n${body}\n`);
   chmodSync(path, 0o755);
 }
+
+// Signed in only when asked `agy models`, so a probe that calls another subcommand fails.
+const agy = (signedIn) => stub("agy", `[ "$1" = models ] && exit ${signedIn ? 0 : 1}; exit 2`);
 
 function run(...args) {
   const r = Bun.spawnSync(["bash", SCRIPT, ...args], {
@@ -38,24 +41,25 @@ function run(...args) {
 const geminiRow = (out) => out.split("\n").find((l) => l.trimStart().startsWith("gemini"));
 
 test("detect: agy signed in, no omp -> gemini recommended", () => {
-  stub("agy", 0);
+  agy(true);
   expect(geminiRow(run("detect").out)).toMatch(/CLI: yes +\| Auth: yes +\| Recommended: YES/);
 });
 
 test("detect: agy signed out -> Auth: no", () => {
-  stub("agy", 1);
+  agy(false);
   expect(JSON.parse(run("detect", "--json").out).gemini).toEqual({ cli: true, auth: false, recommended: false });
 });
 
 test("detect: no agy -> CLI: no, and get-available / get-quick skip gemini", () => {
-  stub("omp", 0);
+  stub("omp", "exit 0");
+  stub("codex", 'echo "Logged in using ChatGPT"');
   expect(geminiRow(run("detect").out)).toMatch(/CLI: no/);
-  expect(run("get-available").out).not.toContain("gemini");
-  expect(run("get-quick").out.trim()).not.toBe("gemini");
+  expect(run("get-available")).toEqual({ code: 0, out: "codex\n" });
+  expect(run("get-quick")).toEqual({ code: 0, out: "codex\n" });
 });
 
 test("check-cli: gemini enabled without agy reports agy, not omp", () => {
-  stub("codex", 0);
+  stub("codex", "exit 0");
   const r = run("check-cli");
   expect(r.code).toBe(1);
   expect(r.out).toContain("agy");
