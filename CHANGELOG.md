@@ -1,3 +1,10 @@
+# [2.23.0](https://github.com/rube-de/cc-skills/compare/v2.22.0...v2.23.0) (2026-11-30)
+
+
+### Features
+
+* **council:** run the gemini consultant on agy with Gemini 4 Neon ([#300](https://github.com/rube-de/cc-skills/issues/300)) ([832f091](https://github.com/rube-de/cc-skills/commit/832f09111a83176639a112d8b876460a357206c6)), closes [#299](https://github.com/rube-de/cc-skills/issues/299)
+
 # [2.22.0](https://github.com/rube-de/cc-skills/compare/v2.21.1...v2.22.0) (2026-11-29)
 
 
