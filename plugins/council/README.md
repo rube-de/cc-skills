@@ -198,7 +198,7 @@ The plugin operates in partial-success mode — it proceeds with whichever consu
 | Low confidence scores | Vague review scope | Use concern-specific mode: `/council review security` |
 | Too many false positives | Broad review on large diff | Use `/council quick` for parallel triage (2-agent lightweight review) |
 | `<consultant>: INVALID — invalid_response_format` | Consultant reply wasn't the expected JSON | The orchestrator counts it as failed and continues with the others (no retry); check the CLI version |
-| Pre-flight warning on start | CLI not in PATH | Verify installation: `which codex omp` |
+| Pre-flight warning on start | CLI not in PATH | Verify installation: `which agy codex omp` |
 
 ## References
 

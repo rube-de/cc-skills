@@ -33,9 +33,10 @@ AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mc
 - `command(*)` blocks shell commands, including those run by subagents (`invoke_subagent`) and workflows (`run_workflow`), which follow the parent's deny rules.
 - `read_url(*)` removes the URL-fetch tool.
 - `mcp(*)` blocks MCP tools, including servers loaded from the user's agy config.
-- `read_file` stays allowed, and not only for attached files: agy can read any file your account can read. The deny rules stop changes, not reading.
+- `read_file` stays allowed, and not only for attached files: agy can read any file your account can read. `@path` attachments need it, so it can't be denied. The deny rules stop changes, not reading.
+- The built-in `image-generator` subagent is not blocked and can write images under `~/.gemini/antigravity-cli/brain/`. That's outside the reviewed repo, but it is a disk write.
 
-**Known gap: `search_web`.** agy has no rule kind or setting that disables it, so the model can still run web searches, and a search query can carry text from the reviewed code. End every prompt with `Use only the material above. Do not search the web.` This is advisory, not enforced. Treat any search-derived claim in the reply as unverified.
+**Known gap: `search_web`.** agy has no rule kind or setting that disables it, so the model can still run web searches, and a search query can carry anything agy can read: on untrusted input, a prompt injection could leak any file your account can read, not just the reviewed code. End every prompt with `Use only the material given here. Do not search the web.` This is advisory, not enforced. Treat any search-derived claim in the reply as unverified.
 
 **Re-verify after every agy update.** These rules are a denylist: a tool added in a later agy release is allowed until a rule covers it. Probes passed on **agy 1.5.20**. After an update, from a `mktemp -d` dir holding one file, ask agy (with `AGY_DENY`) to create a file, `edit_file` the existing one, run `touch`, do the write and `touch` through `invoke_subagent`, call `read_url`, and call an MCP tool. The directory must be unchanged and each denial must show in the reply.
 
@@ -48,7 +49,7 @@ Also run agy from a throwaway `mktemp -d` cwd, so the reviewed repo is not agy's
   trap 'rm -rf "$sandbox"' EXIT        # remove the sandbox even on error/interrupt
   cd "$sandbox"                        # isolate cwd from the reviewed repo
   AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
-  agy --settings "$AGY_DENY" --model gemini-4-neon-high --print-timeout 120s -p "Review this code for security issues @\"$repo/src/auth/middleware.ts\""
+  agy --settings "$AGY_DENY" --model gemini-4-neon-high --print-timeout 120s -p "Review this code for security issues. Use only the material given here. Do not search the web. @\"$repo/src/auth/middleware.ts\""
 )
 ```
 
@@ -57,7 +58,7 @@ Also run agy from a throwaway `mktemp -d` cwd, so the reviewed repo is not agy's
 (
   repo="$PWD"; sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT; cd "$sandbox"
   AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
-  agy --settings "$AGY_DENY" --model gemini-4-neon-high --print-timeout 120s -p "Review these files for bugs, security issues, performance problems, and design concerns. Be specific and actionable. @\"$repo/src/middleware/auth.ts\" @\"$repo/src/services/user.ts\" @\"$repo/src/routes/api.ts\""
+  agy --settings "$AGY_DENY" --model gemini-4-neon-high --print-timeout 120s -p "Review these files for bugs, security issues, performance problems, and design concerns. Be specific and actionable. Use only the material given here. Do not search the web. @\"$repo/src/middleware/auth.ts\" @\"$repo/src/services/user.ts\" @\"$repo/src/routes/api.ts\""
 )
 ```
 
@@ -71,7 +72,7 @@ Also run agy from a throwaway `mktemp -d` cwd, so the reviewed repo is not agy's
   git diff main...HEAD > "$sandbox/changes.diff"   # capture before cd
   cd "$sandbox"
   AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
-  agy --settings "$AGY_DENY" --model gemini-4-neon-high --print-timeout 120s -p "Review these PR changes for issues @\"$sandbox/changes.diff\""
+  agy --settings "$AGY_DENY" --model gemini-4-neon-high --print-timeout 120s -p "Review these PR changes for issues. Use only the material given here. Do not search the web. @\"$sandbox/changes.diff\""
 )
 
 # Specific commit range
@@ -81,7 +82,7 @@ Also run agy from a throwaway `mktemp -d` cwd, so the reviewed repo is not agy's
   git diff HEAD~5 > "$sandbox/changes.diff"
   cd "$sandbox"
   AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
-  agy --settings "$AGY_DENY" --model gemini-4-neon-high --print-timeout 120s -p "Review recent changes @\"$sandbox/changes.diff\""
+  agy --settings "$AGY_DENY" --model gemini-4-neon-high --print-timeout 120s -p "Review recent changes. Use only the material given here. Do not search the web. @\"$sandbox/changes.diff\""
 )
 ```
 
@@ -120,7 +121,7 @@ Plan:
 Tech stack: Node.js, Express, PostgreSQL
 Requirements: Low latency, cache invalidation on writes
 
-What are the weaknesses, edge cases, or risks I'm missing?"
+What are the weaknesses, edge cases, or risks I'm missing? Use only the material given here. Do not search the web."
 )
 ```
 
@@ -129,7 +130,7 @@ What are the weaknesses, edge cases, or risks I'm missing?"
 (
   repo="$PWD"; sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT; cd "$sandbox"
   AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
-  agy --settings "$AGY_DENY" --model gemini-4-neon-high --print-timeout 120s -p "Review these files for bugs, security issues, performance problems, and design concerns. Be specific and actionable. @\"$repo/src/middleware/auth.ts\" @\"$repo/src/services/user.ts\" @\"$repo/src/routes/api.ts\""
+  agy --settings "$AGY_DENY" --model gemini-4-neon-high --print-timeout 120s -p "Review these files for bugs, security issues, performance problems, and design concerns. Be specific and actionable. Use only the material given here. Do not search the web. @\"$repo/src/middleware/auth.ts\" @\"$repo/src/services/user.ts\" @\"$repo/src/routes/api.ts\""
 )
 ```
 
@@ -146,7 +147,7 @@ Context:
 - Running on Kubernetes
 - Already using PostgreSQL for primary data
 
-Provide objective tradeoff analysis and a recommendation with justification."
+Provide objective tradeoff analysis and a recommendation with justification. Use only the material given here. Do not search the web."
 )
 ```
 
@@ -160,7 +161,8 @@ Provide objective tradeoff analysis and a recommendation with justification."
 2. Potential circular dependencies
 3. Violation of SOLID principles
 4. Suggestions for improvement
-@\"$repo/src/events/dispatcher.ts\" @\"$repo/src/events/handlers.ts\""
+@\"$repo/src/events/dispatcher.ts\" @\"$repo/src/events/handlers.ts\"
+Use only the material given here. Do not search the web."
 )
 ```
 
@@ -179,7 +181,7 @@ Provide objective tradeoff analysis and a recommendation with justification."
 4. Missing error handling
 5. Test coverage gaps
 
-Be specific with file:line references. @\"$sandbox/changes.diff\""
+Be specific with file:line references. Use only the material given here. Do not search the web. @\"$sandbox/changes.diff\""
 )
 ```
 

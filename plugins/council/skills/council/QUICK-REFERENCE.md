@@ -333,7 +333,7 @@ git diff | codex exec --sandbox read-only -c approval_policy=never "review chang
   git diff main...HEAD > "$sandbox/changes.diff"   # capture before cd
   cd "$sandbox"
   AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mcp(*)"]}}'
-  agy --settings "$AGY_DENY" --model gemini-4-neon-high --print-timeout 120s -p "prompt @\"$sandbox/changes.diff\""
+  agy --settings "$AGY_DENY" --model gemini-4-neon-high --print-timeout 120s -p "prompt. Use only the material given here. Do not search the web. @\"$sandbox/changes.diff\""
 )
 
 # GLM, Kimi (omp-backed) — omp does NOT read piped stdin, and --no-tools

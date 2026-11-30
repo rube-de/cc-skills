@@ -13,7 +13,7 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "council-config-"));
   bin = join(dir, "bin");
   Bun.spawnSync(["mkdir", bin]);
-  for (const tool of ["bash", "jq", "dirname", "mktemp", "mkdir", "mv", "cat", "grep", "printf"]) {
+  for (const tool of ["bash", "jq", "dirname", "mktemp", "mkdir", "mv", "cat", "grep", "printf", "rm"]) {
     const path = Bun.which(tool);
     if (path) symlinkSync(path, join(bin, tool));
   }
@@ -67,5 +67,18 @@ test("check-cli: gemini enabled without agy reports agy, not omp", () => {
 });
 
 test("show: gemini runs via agy on gemini-4-neon-high", () => {
-  expect(run("show").out).toContain("via agy: gemini-4-neon-high");
+  agy(true);
+  const r = run("show");
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("via agy: gemini-4-neon-high | CLI: installed");
+});
+
+test("check-cli: glm enabled still needs omp, gemini alone does not", () => {
+  agy(true);
+  stub("codex", "exit 0");
+  expect(run("check-cli").code).toBe(0);
+  expect(run("write", "glm", "true").code).toBe(0);
+  const r = run("check-cli");
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("omp");
 });
