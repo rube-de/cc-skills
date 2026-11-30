@@ -40,9 +40,11 @@ function run(...args) {
 
 const geminiRow = (out) => out.split("\n").find((l) => l.trimStart().startsWith("gemini"));
 
-test("detect: agy signed in, no omp -> gemini recommended", () => {
+test("detect: agy signed in, no omp -> gemini recommended and picked", () => {
   agy(true);
   expect(geminiRow(run("detect").out)).toMatch(/CLI: yes +\| Auth: yes +\| Recommended: YES/);
+  expect(run("get-available")).toEqual({ code: 0, out: "gemini\n" });
+  expect(run("get-quick")).toEqual({ code: 0, out: "gemini\n" });
 });
 
 test("detect: agy signed out -> Auth: no", () => {
