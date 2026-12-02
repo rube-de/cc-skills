@@ -205,7 +205,14 @@ Review agents use `Read`, `Grep`, and `git blame` to examine the actual code —
 
 - If `HEAD_SHA` matches `PR_HEAD_SHA` → already on the right commit, do nothing.
 - Otherwise → run `gh pr checkout <PR#>`, then repeat Step 3c and replace `CLAUDE_MD` with the result: the rule files you read before came from the previous branch.
-- If checkout fails → warn but continue. Set `CLAUDE_MD` to "Not loaded: PR branch checkout failed", because the rule files you read came from the previous branch. Pass a note to agents: "File access unavailable — review from diff only." This lets agents skip `Read`/`git blame` rather than wasting turns on failing tool calls.
+- If checkout fails → warn but continue. The rule files you read came from the previous branch, so replace `CLAUDE_MD` with the files at the PR head, which need no checkout: list them with the first command below, then read the root ones and any in directories containing changed files with the second. If that fails too, set `CLAUDE_MD` to "Not loaded: PR branch checkout failed". Pass a note to agents: "File access unavailable — review from diff only." This lets agents skip `Read`/`git blame` rather than wasting turns on failing tool calls.
+
+```bash
+gh api "repos/{owner}/{repo}/git/trees/<PR_HEAD_SHA>?recursive=1" --jq '.tree[].path | select(test("(^|/)CLAUDE\\.md$|^CODING_STANDARDS\\.md$"))'
+gh api "repos/{owner}/{repo}/contents/<path>?ref=<PR_HEAD_SHA>" -H "Accept: application/vnd.github.raw"
+```
+
+`gh` fills in `{owner}` and `{repo}` itself; replace only the `<…>` parts.
 
 Close Step 3.5 with a phase-end Bash call (required on every branch — already-on-commit, checkout-succeeded, and checkout-failed-but-continuing):
 

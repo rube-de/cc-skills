@@ -55,7 +55,7 @@ test("an unpaired backtick doesn't protect markup in later paragraphs", () => {
 });
 
 test("keeps indentation at the start and after blank lines", () => {
-  expect(clean("\n    first\n\n\n    indented code\n  continuation\n")).toBe("    first\n\n    indented code\n  continuation");
+  expect(clean("\n    first\n\n\n    indented code\n  continuation\n")).toBe("    first\n\n\n    indented code\n  continuation");
 });
 
 test("dropping a nested agent prompt keeps the details block around it", () => {
@@ -69,6 +69,7 @@ test("keeps HTML in indented code", () => {
   );
   expect(clean("Example:\n  \n    <div>value</div>")).toBe("Example:\n\n    <div>value</div>");
   expect(clean("\n    <div>first</div>")).toBe("    <div>first</div>");
+  expect(clean("a\n\n\n    one\n\n\n    <p>two</p>\n\n\nb")).toBe("a\n\n    one\n\n\n    <p>two</p>\n\nb");
   expect(clean("a paragraph\n    <sub>continued</sub>")).toBe("a paragraph\n    continued");
 });
 

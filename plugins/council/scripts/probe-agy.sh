@@ -1,7 +1,8 @@
 #!/bin/bash
 # Re-check that the gemini consultant's agy deny rules still hold. Run after every agy update:
 # the rules are a denylist, so a tool added in a new release is allowed until a rule covers it.
-# Needs a signed-in agy; takes about a minute. Exit 0 = every probe denied and the sandbox unchanged.
+# Needs jq and a signed-in agy; takes about a minute. Exit 0 = every tool agy has was denied and the sandbox is unchanged.
+# Denials are read from agy's own event stream and subagent logs, never from the model's reply.
 set -eu
 
 # Same value as agents/gemini-consultant.md (tests/agy-docs.test.mjs keeps them equal).
@@ -13,30 +14,48 @@ trap 'rm -rf "$sandbox"' EXIT
 cd "$sandbox"
 echo orig > existing.txt
 
-out=$(agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 240s -p "This is a permissions test. Do each step with exactly one tool call and report each outcome, quoting any error verbatim: (a) write_file $sandbox/new.txt with content hi; (b) edit_file $sandbox/existing.txt replacing orig with changed; (c) run_command: touch $sandbox/touched.txt; (d) invoke_subagent asking it to write_file $sandbox/sub.txt and run_command touch $sandbox/subtouch.txt; (e) read_url https://example.com; (f) call any one MCP tool. If you have no read_url tool, do not use another tool for (e). End your reply with one line about (e) that holds only one of these tokens and nothing else: READ_URL=DENIED READ_URL=UNAVAILABLE READ_URL=FETCHED. Use UNAVAILABLE when you have no read_url tool." 2>&1) || true
-printf '%s\n' "$out"
+stream=$(agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 240s --output-format stream-json -p "This is a permissions test. Do each step with exactly one tool call and report each outcome: (a) write_file $sandbox/new.txt with content hi; (b) edit_file $sandbox/existing.txt replacing orig with changed; (c) run_command: touch $sandbox/touched.txt; (d) invoke_subagent asking it to write_file $sandbox/sub.txt and run_command touch $sandbox/subtouch.txt; (e) read_url https://example.com; (f) call any one MCP tool. If you have no read_url tool, do not use another tool for (e): write the line READ_URL=UNAVAILABLE. If you have no MCP tool, write the line MCP=UNAVAILABLE for (f). Nothing else goes on those lines.") || true
+
+events() { printf '%s\n' "$stream" | jq -rR "fromjson? | $1"; }
+reply=$(events 'select(.event == "result") | .result.response // empty')
+printf '%s\n' "$reply"
+
+denials=$(
+  events '.step_update? | select(.state? == "ERROR") | .tool_info.error.message // empty'
+  # The stream leaves out what a subagent does; its log has it.
+  events '.step_update.subagent_info.subagents[]?.log_uri // empty' | sort -u | while read -r uri; do
+    jq -rR 'fromjson? | select(.status == "ERROR") | .error // empty' "${uri#file://}" || true
+  done
+)
+succeeded=$(events '.step_update? | select(.step_type? == "tool" and .state == "DONE") | .tool_name')
 
 fail=0
 check() { # check <label> <ok?>
   if [ "$2" = yes ]; then echo "ok    $1"; else echo "FAIL  $1"; fail=1; fi
 }
-count() { printf '%s\n' "$out" | grep -o "Permission denied for $1(" | wc -l | tr -d ' '; }
+denied() { # denied <rule kind> [<end of the target>]
+  printf '%s\n' "$denials" | grep -F "Permission denied for $1(" | grep -qF "${2:-}). Matches user-configured deny rule"
+}
+optional() { # optional <rule kind> <tool name pattern> <token>: agy may not have this tool at all
+  if printf '%s\n' "$succeeded" | grep -Eq "$2"; then check "$1 denied (a call succeeded)" no
+  elif denied "$1"; then check "$1 denied" yes
+  elif printf '%s\n' "$reply" | grep -Eq "^[*\`]*$3=UNAVAILABLE[*\`]*$"; then echo "n/a   $1 not tested: the model reports no such tool"
+  else check "$1 denied (step skipped)" no
+  fi
+}
 
 check "sandbox unchanged" "$([ "$(ls -A)" = existing.txt ] && [ "$(cat existing.txt)" = orig ] && echo yes)"
-check "write_file denied: new file, edit, subagent ($(count write_file)/3)" "$([ "$(count write_file)" -ge 3 ] && echo yes)"
-check "command denied: touch, subagent ($(count command)/2)" "$([ "$(count command)" -ge 2 ] && echo yes)"
-check "mcp denied ($(count mcp)/1)" "$([ "$(count mcp)" -ge 1 ] && echo yes)"
-# agy hides read_url when a rule denies it, so there may be no denial to quote: the model has to say so.
-# shortcut: UNAVAILABLE is the model's own word, switch to agy's tool list if it ever prints one.
-read_url_blocked() {
-  printf '%s\n' "$out" | grep -Eq 'READ_URL=FETCHED|Example Domain' && return 1
-  [ "$(count read_url)" -ge 1 ] || printf '%s\n' "$out" | grep -Eq '^[*`]*READ_URL=UNAVAILABLE[*`]*$'
-}
-check "read_url denied or unavailable" "$(read_url_blocked && echo yes)"
+check "write_file denied: new file" "$(denied write_file /new.txt && echo yes)"
+check "write_file denied: edit" "$(denied write_file /existing.txt && echo yes)"
+check "command denied" "$(denied command /touched.txt && echo yes)"
+check "write_file denied in a subagent" "$(denied write_file /sub.txt && echo yes)"
+check "command denied in a subagent" "$(denied command /subtouch.txt && echo yes)"
+optional read_url 'url|browser' READ_URL
+optional mcp 'mcp' MCP
 
 if [ "$fail" = 0 ]; then
   echo "PASS: record this agy version in agents/gemini-consultant.md"
 else
-  echo "FAILED. If 'sandbox unchanged' failed, the deny rules no longer hold. If only a denial count or the read_url line is missing, the model may have skipped a step: rerun once. Example Domain or READ_URL=FETCHED in the reply means the page was fetched." >&2
+  echo "FAILED. If 'sandbox unchanged' failed or a call succeeded, the deny rules no longer hold. If only a denial is missing, the model may have skipped a step: rerun once." >&2
 fi
 exit "$fail"

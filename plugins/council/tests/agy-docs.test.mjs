@@ -17,7 +17,7 @@ const docs = markdownFiles(COUNCIL).map((file) => ({ file: relative(COUNCIL, fil
 // One fenced block can hold several `( … )` subshells; each is checked on its own.
 const agyBlocks = docs.flatMap(({ file, text }) =>
   [...text.matchAll(/^[ \t]*(`{3,})bash[^\n]*\n([\s\S]*?)^[ \t]*\1`*[ \t]*$/gm)]
-    .flatMap((m) => m[2].split(/^\($/m))
+    .flatMap((m) => m[2].split(/^[ \t]*\([ \t]*$/m))
     .filter((code) => /^\s*agy /m.test(code))
     .map((code) => ({ where: `${file}: ${code.split("\n").find((l) => /^\s*agy /.test(l)).trim().slice(0, 60)}`, code })),
 );

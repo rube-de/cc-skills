@@ -7,7 +7,7 @@
 # shortcut: 4-space list content after a blank line counts as indented code, so its markup stays. Parse Markdown if that gets noisy.
 def gsub_outside_code($re; $to):
   gsub("(?<code>(?<![^\\n])[ \\t>]*(?<fence>`{3,}|~{3,})[^\\n]*\\n(?:[\\s\\S]*?\\n)??[ \\t>]*\\k<fence>[`~]*[ \\t]*(?![^\\n])"
-    + "|(?:\\A|(?<=\\n\\n))(?: {4}| {0,3}\\t)[ \\t]*[^ \\t\\n][^\\n]*(?:\\n(?: {4}| {0,3}\\t)[^\\n]*)*"
+    + "|(?:\\A|(?<=\\n\\n))(?: {4}| {0,3}\\t)[ \\t]*[^ \\t\\n][^\\n]*(?:\\n(?:[ \\t]*\\n)*(?: {4}| {0,3}\\t)[ \\t]*[^ \\t\\n][^\\n]*)*"
     + "|(?<!`)(?<tick>`+)(?!`)(?:(?!\\n[ \\t]*\\n)[\\s\\S])+?(?<!`)\\k<tick>(?!`))|" + $re;
     .code // $to);
 
