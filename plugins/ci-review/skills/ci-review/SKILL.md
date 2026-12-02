@@ -177,7 +177,7 @@ Print: "Fetched {total_inline} inline comments, {total_pr_comments} PR comments,
 Compile the context bundle:
 - `PR_DIFF`: the full diff text
 - `PR_META`: title, body, branch names, file list, stats
-- `CLAUDE_MD`: path-prefixed CLAUDE.md contents (or "No CLAUDE.md found")
+- `CLAUDE_MD`: path-prefixed CLAUDE.md and CODING_STANDARDS.md contents (or "No CLAUDE.md found")
 - `FOCUS`: the focus text (or empty)
 - `EXISTING_COMMENTS`: structured JSON of all existing PR comments (for cross-run dedup in Step 5)
 
@@ -204,7 +204,7 @@ echo "HEAD_SHA=$(git rev-parse HEAD)"
 Review agents use `Read`, `Grep`, and `git blame` to examine the actual code — not just the diff. Decide the checkout action based on the SHAs:
 
 - If `HEAD_SHA` matches `PR_HEAD_SHA` → already on the right commit, do nothing.
-- Otherwise → run `gh pr checkout <PR#>`.
+- Otherwise → run `gh pr checkout <PR#>`, then repeat Step 3c and replace `CLAUDE_MD` with the result: the rule files you read before came from the previous branch.
 - If checkout fails → warn but continue. Pass a note to agents: "File access unavailable — review from diff only." This lets agents skip `Read`/`git blame` rather than wasting turns on failing tool calls.
 
 Close Step 3.5 with a phase-end Bash call (required on every branch — already-on-commit, checkout-succeeded, and checkout-failed-but-continuing):

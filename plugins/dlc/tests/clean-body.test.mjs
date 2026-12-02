@@ -36,6 +36,33 @@ test("leaves code with angle brackets and other details blocks alone", () => {
   expect(clean(body)).toBe("Use `Array<string>` here.\n\nReview info\n\nProfile: CHILL");
 });
 
+test("keeps HTML and blank lines inside fenced and inline code", () => {
+  const fence = "```html\n<!-- note -->\n<div>value</div>\n\n\n<p>x</p>\n```";
+  expect(clean(`<p>Replace \`<div>\` with \`\`<p>\`\`:</p>\n\n${fence}\n\n<div>after</div>`)).toBe(
+    `Replace \`<div>\` with \`\`<p>\`\`:\n\n${fence}\n\nafter`,
+  );
+  expect(clean("~~~\n<div>\n~~~\n<sub>x</sub>")).toBe("~~~\n<div>\n~~~\nx");
+});
+
+test("keeps tags quoted with escaped backticks", () => {
+  const body = "passing `Replace \\`<div>\\` with \\`<p>\\` in the message.` fails";
+  expect(clean(body)).toBe(body);
+  expect(clean("<summary>`a.ts`</summary>")).toBe("`a.ts`");
+});
+
+test("an unpaired backtick doesn't protect markup in later paragraphs", () => {
+  expect(clean("a ` tick\n\n<sub>x</sub> `y`")).toBe("a ` tick\n\nx `y`");
+});
+
+test("keeps indentation at the start and after blank lines", () => {
+  expect(clean("\n    first\n\n\n    indented code\n  continuation\n")).toBe("    first\n\n    indented code\n  continuation");
+});
+
+test("dropping a nested agent prompt keeps the details block around it", () => {
+  const body = "<details>\n<summary>Finding</summary>\nkeep\n<details>\n<summary>Prompt for AI agents</summary>\nx\n</details>\n</details>";
+  expect(clean(body)).toBe("Finding\nkeep");
+});
+
 test("handles a null body", () => {
   expect(clean(null)).toBe("");
 });

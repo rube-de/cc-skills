@@ -16,8 +16,8 @@ const docs = markdownFiles(COUNCIL).map((file) => ({ file: relative(COUNCIL, fil
 
 // One fenced block can hold several `( … )` subshells; each is checked on its own.
 const agyBlocks = docs.flatMap(({ file, text }) =>
-  [...text.matchAll(/```bash\n([\s\S]*?)```/g)]
-    .flatMap((m) => m[1].split(/^\($/m))
+  [...text.matchAll(/^[ \t]*(`{3,})bash[^\n]*\n([\s\S]*?)^[ \t]*\1`*[ \t]*$/gm)]
+    .flatMap((m) => m[2].split(/^\($/m))
     .filter((code) => /^\s*agy /m.test(code))
     .map((code) => ({ where: `${file}: ${code.split("\n").find((l) => /^\s*agy /.test(l)).trim().slice(0, 60)}`, code })),
 );
@@ -41,9 +41,9 @@ test("every agy call has the deny rules defined before it and fails closed if th
 test("print-mode calls put -p last and ask for no web search", () => {
   const bad = agyBlocks.filter(({ code }) =>
     calls(code).some(({ text }) => {
-      if (!text.split("\n")[0].includes(' -p "')) return false; // interactive call
-      const [, prompt, rest] = text.match(/ -p "((?:[^"\\]|\\.)*)"([^\n]*)/);
-      return !/^\s*(#.*)?$/.test(rest) || !prompt.includes("Do not search the web.");
+      if (!/ (-p|--print|--prompt)([ =]|$)/.test(text.split("\n")[0])) return false; // interactive call
+      const m = text.match(/^[^\n]*? (?:-p|--print|--prompt)[ =]+("(?:[^"\\]|\\[\s\S])*"|'[^']*')([^\n]*)/);
+      return !m || !/^\s*(#.*)?$/.test(m[2]) || !m[1].includes("Do not search the web.");
     }),
   );
   expect(bad.map((b) => b.where)).toEqual([]);

@@ -17,7 +17,7 @@ no validation error appears
 ```bash
 PROBE_UUID=$(uuidgen)
 claude --print --session-id "$PROBE_UUID" --settings ./probe-settings.json "test"
-JSONL=~/.claude/projects/<slug>/$PROBE_UUID.jsonl
+JSONL=$(ls ~/.claude/projects/*/"$PROBE_UUID".jsonl)
 rg '"type":"custom-title"' "$JSONL"   # presence here = real runtime effect
 ```
 

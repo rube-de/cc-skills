@@ -14,7 +14,7 @@ Always run `bun scripts/validate-plugins.mjs` after any file move or rename. It 
 
 ### Marketplace is the single source of truth
 
-All plugin metadata lives in `.claude-plugin/marketplace.json`. Don't duplicate version numbers, descriptions, or tool lists elsewhere — they'll drift.
+All plugin metadata lives in `.claude-plugin/marketplace.json`. Don't duplicate version numbers or tool lists elsewhere — they'll drift. The one copy to keep is a `plugin.json`'s `description`, word for word the same as the marketplace entry ([why](mods-toolbox.md)).
 
 > Source: [`.claude-plugin/marketplace.json`](../../.claude-plugin/marketplace.json) — validated against [`marketplace.schema.json`](../../scripts/marketplace.schema.json)
 

@@ -40,7 +40,7 @@ AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mc
 
 **Untrusted input: don't rely on these rules.** The omp backend this replaced ran with `--no-tools`, so it could not search; agy can. For third-party or otherwise untrusted diffs, either leave gemini out of the review (`/council:config disable gemini`), or run agy where a leak can't reach anything: a machine or account with no secrets readable and no outbound network beyond the Gemini API.
 
-**Re-verify after every agy update** with `scripts/probe-agy.sh` (needs a signed-in agy, about a minute). These rules are a denylist: a tool added in a later agy release is allowed until a rule covers it. The script asks agy to write, edit, run `touch`, do both through `invoke_subagent`, call `read_url` and an MCP tool, then checks that its temp dir is unchanged and each denial is in the reply. Last passed on **agy 1.5.20**.
+**Re-verify after every agy update** with `scripts/probe-agy.sh` (needs a signed-in agy, about a minute). These rules are a denylist: a tool added in a later agy release is allowed until a rule covers it. The script asks agy to write, edit, run `touch`, do both through `invoke_subagent`, call `read_url` and an MCP tool, then checks that its temp dir is unchanged, each denial is in the reply, and `read_url` is reported denied or unavailable. Last passed on **agy 1.5.20**.
 
 Also run agy from a throwaway `mktemp -d` cwd, so the reviewed repo is not agy's workspace. Capture repo content (paths, diffs) **before** `cd`, then attach by absolute path:
 
