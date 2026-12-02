@@ -573,27 +573,30 @@ The council `codex-consultant` documented `codex "prompt"` and `codex --quiet "p
 
 > Source: PR #235 (https://github.com/rube-de/cc-skills/pull/235); file: `plugins/council/agents/codex-consultant.md` (all invocations → `codex exec --sandbox read-only`, `--quiet` block removed, no model/effort pinned); cheat-sheet `plugins/council/skills/council/QUICK-REFERENCE.md`.
 
-### Reference bundled scripts from a SKILL.md body with `${CLAUDE_SKILL_DIR}`, not `${CLAUDE_PLUGIN_ROOT}`
+### Reference bundled files through a variable Claude Code substitutes in the text
 
-The `feature-discovery` skill instructs the model to invoke the `Workflow` tool with the bundled engine's path: `Workflow({ scriptPath: "…/scripts/feature-discovery.workflow.js" })`. The first draft used `${CLAUDE_PLUGIN_ROOT}/skills/feature-discovery/scripts/…`, copying the pattern seen in `hooks.json` and agent frontmatter across the repo (the agent-frontmatter copies never ran; see the plugin-agent entry below). That path never resolves from a skill body: `${CLAUDE_PLUGIN_ROOT}` is a **harness-config-only** substitution (documented for `hooks.json`/`.mcp.json` command values), and it is **absent** from the skill-body substitution set. The model would have emitted the literal unexpanded `${CLAUDE_PLUGIN_ROOT}/…` string as the tool argument, the file wouldn't be found, and the skill would be dead on first use for every installed user. Static gates miss this entirely — `validate-plugins.mjs` only checks frontmatter + marketplace structure, and `node --check` only performs a parse-level syntax check (and, per the harness-execution-model entry below, not even a fully reliable one for this specific engine).
+Claude Code replaces path variables in a skill, command or agent body before the model reads it, so they work in shell commands and in tool arguments such as `Workflow({ scriptPath })`. Which ones depends on the file:
 
-**Root pattern:** the two variables live in different substitution tables. `${CLAUDE_PLUGIN_ROOT}` is expanded by the harness inside config files it processes itself; a SKILL.md body is rendered with a *different* set — `$ARGUMENTS`, `${CLAUDE_SESSION_ID}`, `${CLAUDE_EFFORT}`, `${CLAUDE_SKILL_DIR}`, `${CLAUDE_PROJECT_DIR}`. Render-time substitution happens *before* the SKILL.md text enters the conversation, so a variable from the skill-body table reaches even non-shell contexts (tool-call argument values, `allowed-tools` frontmatter) already resolved. A variable outside that table does not.
+| Variable | Resolves in | Points to |
+|---|---|---|
+| `${CLAUDE_SKILL_DIR}` | skill bodies | the directory of that `SKILL.md`, not the plugin root |
+| `${CLAUDE_PLUGIN_ROOT}` | plugin skill, command and agent bodies, hook commands, MCP server definitions | the plugin's install directory |
 
-**Rule:** To hand a bundled file's path to a tool (or a shell command) from a SKILL.md body, use `${CLAUDE_SKILL_DIR}` — the directory containing that `SKILL.md` (for plugin skills, the skill's subdirectory *within* the plugin, not the plugin root). Reserve `${CLAUDE_PLUGIN_ROOT}` for the config files the harness expands it in: `hooks.json` commands and MCP server definitions (`.mcp.json` or the manifest's `mcpServers`). Agent frontmatter is not one of them: a plugin agent can't declare hooks or MCP servers at all (see the next entry). Because `${CLAUDE_SKILL_DIR}` already points at the skill dir, do not re-append the `skills/<name>/` segment.
+**Rule:** in a SKILL.md, use `${CLAUDE_SKILL_DIR}`, this repo's convention; it already points at the skill, so don't repeat `skills/<name>/`. In an agent or command body, use `${CLAUDE_PLUGIN_ROOT}`. Write it with braces in the text: commands run through the Bash tool don't have it in their environment, so a script that reads `$CLAUDE_PLUGIN_ROOT` at run time gets nothing.
 
-**Bad pattern (harness-config variable in a skill body — emitted literally, file not found):**
+**Bad** (depends on the current directory):
 ```
-Workflow({ scriptPath: "${CLAUDE_PLUGIN_ROOT}/skills/feature-discovery/scripts/feature-discovery.workflow.js", … })
+Workflow({ scriptPath: "scripts/feature-discovery.workflow.js", … })
 ```
 
-**Good pattern (skill-body variable, resolves at render time before the model emits the arg):**
+**Good**:
 ```
 Workflow({ scriptPath: "${CLAUDE_SKILL_DIR}/scripts/feature-discovery.workflow.js", … })
 ```
 
-Corollary: `allowed-tools` is additive pre-approval, never a block — a misspelled tool name there triggers a permission prompt rather than silently failing, so it won't manifest as a "dead skill." The dead-skill failure mode comes from the path variable, not the tool list.
+An earlier version of this lesson said `${CLAUDE_PLUGIN_ROOT}` never resolves in a skill body. The current docs list it there. Check a claim about what Claude Code supports against the docs again before building on it.
 
-> Source: `feature-discovery` plugin port (SKILL.md `scripts/feature-discovery.workflow.js` invocation); verified against Claude Code skills reference (`code.claude.com/docs/en/skills.md`, `plugins-reference.md`).
+> Source: [skills reference](https://code.claude.com/docs/en/skills.md) (available string substitutions) and [plugins reference](https://code.claude.com/docs/en/plugins-reference.md) (where each variable resolves), read 2026-12-03; `feature-discovery` plugin port; [PR #302](https://github.com/rube-de/cc-skills/pull/302).
 
 ### Plugin agents can't carry hooks, MCP servers or a permission mode, and unparseable frontmatter drops every field
 
