@@ -582,7 +582,7 @@ Claude Code replaces path variables in a skill, command or agent body before the
 | `${CLAUDE_SKILL_DIR}` | skill bodies | the directory of that `SKILL.md`, not the plugin root |
 | `${CLAUDE_PLUGIN_ROOT}` | plugin skill, command and agent bodies, hook commands, MCP server definitions | the plugin's install directory |
 
-**Rule:** in a SKILL.md, use `${CLAUDE_SKILL_DIR}`, this repo's convention; it already points at the skill, so don't repeat `skills/<name>/`. In an agent or command body, use `${CLAUDE_PLUGIN_ROOT}`. Write it with braces in the text: commands run through the Bash tool don't have it in their environment, so a script that reads `$CLAUDE_PLUGIN_ROOT` at run time gets nothing.
+**Rule:** in a SKILL.md, use `${CLAUDE_SKILL_DIR}`, this repo's convention; it already points at the skill, so don't repeat `skills/<name>/`. In an agent or command body, use `${CLAUDE_PLUGIN_ROOT}`. Write it with braces in the text: commands run through the Bash tool don't have it in their environment, so a script that reads `$CLAUDE_PLUGIN_ROOT` at run time gets nothing. Put the path in every command instead of saving it in a shell variable, which is gone in the next Bash call. `/council:config` got both wrong; outside this repo its lookup found nothing, and the model searched the plugin cache and ran another version's script.
 
 **Bad** (depends on the current directory):
 ```
