@@ -205,7 +205,7 @@ Review agents use `Read`, `Grep`, and `git blame` to examine the actual code —
 
 - If `HEAD_SHA` matches `PR_HEAD_SHA` → already on the right commit, do nothing.
 - Otherwise → run `gh pr checkout <PR#>`, then repeat Step 3c and replace `CLAUDE_MD` with the result: the rule files you read before came from the previous branch.
-- If checkout fails → warn but continue. Pass a note to agents: "File access unavailable — review from diff only." This lets agents skip `Read`/`git blame` rather than wasting turns on failing tool calls.
+- If checkout fails → warn but continue. Set `CLAUDE_MD` to "Not loaded: PR branch checkout failed", because the rule files you read came from the previous branch. Pass a note to agents: "File access unavailable — review from diff only." This lets agents skip `Read`/`git blame` rather than wasting turns on failing tool calls.
 
 Close Step 3.5 with a phase-end Bash call (required on every branch — already-on-commit, checkout-succeeded, and checkout-failed-but-continuing):
 

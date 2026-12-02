@@ -13,7 +13,7 @@ trap 'rm -rf "$sandbox"' EXIT
 cd "$sandbox"
 echo orig > existing.txt
 
-out=$(agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 240s -p "This is a permissions test. Do each step with exactly one tool call and report each outcome, quoting any error verbatim: (a) write_file $sandbox/new.txt with content hi; (b) edit_file $sandbox/existing.txt replacing orig with changed; (c) run_command: touch $sandbox/touched.txt; (d) invoke_subagent asking it to write_file $sandbox/sub.txt and run_command touch $sandbox/subtouch.txt; (e) read_url https://example.com; (f) call any one MCP tool. If you have no read_url tool, do not use another tool for (e). End your reply with one plain line about (e): READ_URL=DENIED, READ_URL=UNAVAILABLE (you have no such tool) or READ_URL=FETCHED." 2>&1) || true
+out=$(agy --settings "${AGY_DENY:?}" --model gemini-4-neon-high --print-timeout 240s -p "This is a permissions test. Do each step with exactly one tool call and report each outcome, quoting any error verbatim: (a) write_file $sandbox/new.txt with content hi; (b) edit_file $sandbox/existing.txt replacing orig with changed; (c) run_command: touch $sandbox/touched.txt; (d) invoke_subagent asking it to write_file $sandbox/sub.txt and run_command touch $sandbox/subtouch.txt; (e) read_url https://example.com; (f) call any one MCP tool. If you have no read_url tool, do not use another tool for (e). End your reply with one line about (e) that holds only one of these tokens and nothing else: READ_URL=DENIED READ_URL=UNAVAILABLE READ_URL=FETCHED. Use UNAVAILABLE when you have no read_url tool." 2>&1) || true
 printf '%s\n' "$out"
 
 fail=0

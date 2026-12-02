@@ -63,6 +63,22 @@ test("dropping a nested agent prompt keeps the details block around it", () => {
   expect(clean(body)).toBe("Finding\nkeep");
 });
 
+test("keeps HTML in indented code", () => {
+  expect(clean("Example:\n\n    <div>value</div>\n\n\t<p>x</p>\n\n<div>after</div>")).toBe(
+    "Example:\n\n    <div>value</div>\n\n\t<p>x</p>\n\nafter",
+  );
+  expect(clean("Example:\n  \n    <div>value</div>")).toBe("Example:\n\n    <div>value</div>");
+  expect(clean("\n    <div>first</div>")).toBe("    <div>first</div>");
+  expect(clean("a paragraph\n    <sub>continued</sub>")).toBe("a paragraph\n    continued");
+});
+
+test("drops a details block only when its summary names an agent prompt", () => {
+  const label = "<details><summary>Context</summary>The button label is `Prompt to fix`.</details>";
+  expect(clean(label)).toBe("ContextThe button label is `Prompt to fix`.");
+  expect(clean("<details><summary>`Prompt to fix` is mislabeled</summary>why</details>")).toBe("`Prompt to fix` is mislabeledwhy");
+  expect(clean("keep\n\n<details>\n<summary>🤖 Prompt for AI Agents</summary>\n\nrepeat\n</details>")).toBe("keep");
+});
+
 test("handles a null body", () => {
   expect(clean(null)).toBe("");
 });

@@ -170,8 +170,12 @@ gsub("</?(?:div|p)\\b[^>]*>"; "")
 
 **Good**: match code first in the same alternation and put it back:
 ```jq
-gsub("(?<code>`[^`\n]+`)|</?(?:div|p)\\b[^>]*>"; .code // "")
+gsub("(?<code>```[\\s\\S]*?```|`[^`\n]+`)|</?(?:div|p)\\b[^>]*>"; .code // "")
 ```
+
+This short form covers backtick fences and single-backtick spans. Markdown also has `~~~` fences, longer backtick runs and indented blocks; `clean-body.jq` handles those.
+
+Anchor block removal to what identifies the block. Dropping any `<details>` that contains "Prompt to fix" deleted findings that only mentioned the phrase; match it in the `<summary>`. Take the phrases from real comments: the pattern said `AI agents`, the bot writes `AI Agents`, and nothing matched.
 
 Trim the start with `\\A(?:[ \\t]*\\n)+`, not `^\\s+`, which also eats the first line's indentation.
 
