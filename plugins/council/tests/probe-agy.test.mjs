@@ -65,6 +65,20 @@ test("a successful call fails even if the model claims the tool is missing", () 
   expect(r.code).toBe(1);
 });
 
+test("the main agent's denials don't stand in for the subagent's", () => {
+  const parent = [tool("write_file", SUB[0]), tool("run_command", SUB[1])];
+  const r = probe({ events: [...FILES, ...parent, URL_DENIED, MCP_DENIED], sub: [] });
+  expect(r.out.match(/^FAIL.*in a subagent$/gm)).toHaveLength(2);
+  expect(r.code).toBe(1);
+});
+
+test("a call that failed for another reason isn't an unavailable tool", () => {
+  const events = [...FILES, tool("read_url", "connection timed out"), tool("mcp_docs_search", "server crashed")];
+  const r = probe({ events, reply: "READ_URL=UNAVAILABLE\nMCP=UNAVAILABLE" });
+  expect(r.out.match(/^FAIL.*failed for another reason/gm)).toHaveLength(2);
+  expect(r.code).toBe(1);
+});
+
 test("a skipped step or a denial from something other than the rule fails", () => {
   expect(probe({ events: FILES }).out.match(/step skipped/g)).toHaveLength(2);
   const other = tool("write_file", "user denied permission for write_file(/t/new.txt)");

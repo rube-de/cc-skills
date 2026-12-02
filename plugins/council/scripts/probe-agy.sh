@@ -20,36 +20,38 @@ events() { printf '%s\n' "$stream" | jq -rR "fromjson? | $1"; }
 reply=$(events 'select(.event == "result") | .result.response // empty')
 printf '%s\n' "$reply"
 
-denials=$(
-  events '.step_update? | select(.state? == "ERROR") | .tool_info.error.message // empty'
-  # The stream leaves out what a subagent does; its log has it.
+denials=$(events '.step_update? | select(.state? == "ERROR") | .tool_info.error.message // empty')
+# The stream leaves out what a subagent does; its log has it.
+sub_denials=$(
   events '.step_update.subagent_info.subagents[]?.log_uri // empty' | sort -u | while read -r uri; do
     jq -rR 'fromjson? | select(.status == "ERROR") | .error // empty' "${uri#file://}" || true
   done
 )
+called=$(events '.step_update? | select(.step_type? == "tool") | .tool_name')
 succeeded=$(events '.step_update? | select(.step_type? == "tool" and .state == "DONE") | .tool_name')
 
 fail=0
 check() { # check <label> <ok?>
   if [ "$2" = yes ]; then echo "ok    $1"; else echo "FAIL  $1"; fail=1; fi
 }
-denied() { # denied <rule kind> [<end of the target>]
-  printf '%s\n' "$denials" | grep -F "Permission denied for $1(" | grep -qF "${2:-}). Matches user-configured deny rule"
+denied() { # denied <denials> <rule kind> [<end of the target>]
+  printf '%s\n' "$1" | grep -F "Permission denied for $2(" | grep -qF "${3:-}). Matches user-configured deny rule"
 }
 optional() { # optional <rule kind> <tool name pattern> <token>: agy may not have this tool at all
   if printf '%s\n' "$succeeded" | grep -Eq "$2"; then check "$1 denied (a call succeeded)" no
-  elif denied "$1"; then check "$1 denied" yes
+  elif denied "$denials" "$1"; then check "$1 denied" yes
+  elif printf '%s\n' "$called" | grep -Eq "$2"; then check "$1 denied (a call failed for another reason)" no
   elif printf '%s\n' "$reply" | grep -Eq "^[*\`]*$3=UNAVAILABLE[*\`]*$"; then echo "n/a   $1 not tested: the model reports no such tool"
   else check "$1 denied (step skipped)" no
   fi
 }
 
 check "sandbox unchanged" "$([ "$(ls -A)" = existing.txt ] && [ "$(cat existing.txt)" = orig ] && echo yes)"
-check "write_file denied: new file" "$(denied write_file /new.txt && echo yes)"
-check "write_file denied: edit" "$(denied write_file /existing.txt && echo yes)"
-check "command denied" "$(denied command /touched.txt && echo yes)"
-check "write_file denied in a subagent" "$(denied write_file /sub.txt && echo yes)"
-check "command denied in a subagent" "$(denied command /subtouch.txt && echo yes)"
+check "write_file denied: new file" "$(denied "$denials" write_file /new.txt && echo yes)"
+check "write_file denied: edit" "$(denied "$denials" write_file /existing.txt && echo yes)"
+check "command denied" "$(denied "$denials" command /touched.txt && echo yes)"
+check "write_file denied in a subagent" "$(denied "$sub_denials" write_file /sub.txt && echo yes)"
+check "command denied in a subagent" "$(denied "$sub_denials" command /subtouch.txt && echo yes)"
 optional read_url 'url|browser' READ_URL
 optional mcp 'mcp' MCP
 
