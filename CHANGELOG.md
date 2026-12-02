@@ -1,3 +1,10 @@
+## [2.23.2](https://github.com/rube-de/cc-skills/compare/v2.23.1...v2.23.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **council:** resolve the /council:config script path outside this repo ([#303](https://github.com/rube-de/cc-skills/issues/303)) ([ccc9969](https://github.com/rube-de/cc-skills/commit/ccc9969a2d026310fe978733a39d465199a8bb72))
+
 ## [2.23.1](https://github.com/rube-de/cc-skills/compare/v2.23.0...v2.23.1) (2026-12-02)
 
 # [2.23.0](https://github.com/rube-de/cc-skills/compare/v2.22.0...v2.23.0) (2026-11-30)
