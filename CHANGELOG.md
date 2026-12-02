@@ -1,3 +1,5 @@
+## [2.23.1](https://github.com/rube-de/cc-skills/compare/v2.23.0...v2.23.1) (2026-12-02)
+
 # [2.23.0](https://github.com/rube-de/cc-skills/compare/v2.22.0...v2.23.0) (2026-11-30)
 
 
