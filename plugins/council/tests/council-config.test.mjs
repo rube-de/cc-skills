@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { chmodSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -88,4 +88,12 @@ test("check-cli: glm enabled still needs omp, gemini alone does not", () => {
 test("get-timeout: defaults to 300s and rejects 0", () => {
   expect(run("get-timeout").out).toBe("300\n");
   expect(run("set-timeout", "0").code).not.toBe(0);
+});
+
+// Claude Code fills in only the ${…} form, and no shell variable survives from one Bash call to the next.
+test("/council:config calls the script by its substituted path", () => {
+  const doc = readFileSync(join(import.meta.dir, "..", "commands", "config.md"), "utf8");
+  const calls = [...doc.matchAll(/```bash\n([\s\S]*?)```/g)].flatMap((m) => m[1].trim().split("\n"));
+  expect(calls.length).toBeGreaterThan(10);
+  expect(calls.filter((c) => !c.trim().startsWith('"${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" '))).toEqual([]);
 });

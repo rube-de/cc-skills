@@ -36,19 +36,6 @@ Add `--global` to any command to target `~/.config/council/config.json` instead 
 
 ### 1. Parse Arguments
 
-Resolve the config utility path:
-```bash
-if [ -n "$CLAUDE_PLUGIN_ROOT" ] && [ -f "$CLAUDE_PLUGIN_ROOT/scripts/council-config.sh" ]; then
-  CONFIG_SCRIPT="$CLAUDE_PLUGIN_ROOT/scripts/council-config.sh"
-elif [ -f "plugins/council/scripts/council-config.sh" ]; then
-  CONFIG_SCRIPT="plugins/council/scripts/council-config.sh"
-elif [ -n "$(git rev-parse --show-toplevel 2>/dev/null)" ] && [ -f "$(git rev-parse --show-toplevel)/plugins/council/scripts/council-config.sh" ]; then
-  CONFIG_SCRIPT="$(git rev-parse --show-toplevel)/plugins/council/scripts/council-config.sh"
-else
-  echo "Error: council-config.sh not found. Ensure CLAUDE_PLUGIN_ROOT is set or run within the cc-skills repository." >&2
-  exit 1
-fi
-```
 Check if `$ARGUMENTS` contains the standalone flag token `--global` (not as part of another argument like `--globalfoo`). If present, pass `--global` as an explicit, separate flag argument to script commands (e.g. `show --global`).
 
 Inspect `$ARGUMENTS`:
@@ -56,76 +43,76 @@ Inspect `$ARGUMENTS`:
 - If `$ARGUMENTS` contains `show` or `status`:
   Run:
   ```bash
-  "$CONFIG_SCRIPT" show [flags]
+  "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" show [flags]
   ```
   Present the formatted status table to the user.
 
 - If `$ARGUMENTS` starts with `enable `:
   Extract the consultant name:
   ```bash
-  "$CONFIG_SCRIPT" write <consultant> true [flags]
+  "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" write <consultant> true [flags]
   ```
   Confirm to user that the consultant was enabled.
 
 - If `$ARGUMENTS` starts with `disable `:
   Extract the consultant name:
   ```bash
-  "$CONFIG_SCRIPT" write <consultant> false [flags]
+  "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" write <consultant> false [flags]
   ```
   Confirm to user that the consultant was disabled.
 
 - If `$ARGUMENTS` starts with `quick `:
   Extract the consultant name (or `auto`):
   ```bash
-  "$CONFIG_SCRIPT" set-quick <consultant|auto> [flags]
+  "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" set-quick <consultant|auto> [flags]
   ```
   Confirm to user that the quick mode consultant was updated.
 
 - If `$ARGUMENTS` starts with `timeout `:
   Extract the timeout value in seconds:
   ```bash
-  "$CONFIG_SCRIPT" set-timeout <seconds> [flags]
+  "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" set-timeout <seconds> [flags]
   ```
   Confirm to user that the operational timeout was updated.
 - If `$ARGUMENTS` starts with `subagent backend `:
   Extract the backend value (`native`, `omp`, `claude-cli`):
   ```bash
-  "$CONFIG_SCRIPT" set-subagent-backend <type> [flags]
+  "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" set-subagent-backend <type> [flags]
   ```
   Confirm to user that the subagent backend was updated.
 
 - If `$ARGUMENTS` starts with `subagent model `:
   Extract the model value (`opus`, `sonnet`):
   ```bash
-  "$CONFIG_SCRIPT" set-deep-model <model> [flags]
+  "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" set-deep-model <model> [flags]
   ```
   Confirm to user that the deep review model was updated.
 
 - If `$ARGUMENTS` starts with `subagent enable `:
   Extract the subagent name:
   ```bash
-  "$CONFIG_SCRIPT" write-subagent <name> true [flags]
+  "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" write-subagent <name> true [flags]
   ```
   Confirm to user that the subagent was enabled.
 
 - If `$ARGUMENTS` starts with `subagent disable `:
   Extract the subagent name:
   ```bash
-  "$CONFIG_SCRIPT" write-subagent <name> false [flags]
+  "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" write-subagent <name> false [flags]
   ```
   Confirm to user that the subagent was disabled.
 
 - If `$ARGUMENTS` contains `detect`:
   Run:
   ```bash
-  "$CONFIG_SCRIPT" detect
+  "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" detect
   ```
   Present detection results and explain which subscriptions/CLIs were found.
 
 - If `$ARGUMENTS` contains `init`:
   Extract any passed flags (`--auto`, `--force`, `--global`):
   ```bash
-  "$CONFIG_SCRIPT" init [flags]
+  "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" init [flags]
   ```
   Pass through `--auto` to auto-detect and configure available consultants, and/or `--force` to overwrite existing configuration. Pass `--global` if targeting global configuration.
   Confirm initialization path and configured consultants.
@@ -139,12 +126,12 @@ When invoked without subcommands (or during first-run setup):
 
 1. **Run Capability Detection**:
    ```bash
-   "$CONFIG_SCRIPT" detect --json
+   "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" detect --json
    ```
 
 2. **Read Existing Config (or defaults)**:
    ```bash
-   "$CONFIG_SCRIPT" read [--global]
+   "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" read [--global]
    ```
    (Pass `--global` if global scope was specified in arguments.)
 
@@ -172,17 +159,17 @@ When invoked without subcommands (or during first-run setup):
 7. **Save Configuration**:
    Apply user choices using `council-config.sh write <consultant> <true|false>`:
    ```bash
-   "$CONFIG_SCRIPT" write gemini <bool> [--global]
-   "$CONFIG_SCRIPT" write codex <bool> [--global]
-   "$CONFIG_SCRIPT" write glm <bool> [--global]
-   "$CONFIG_SCRIPT" write kimi <bool> [--global]
-   "$CONFIG_SCRIPT" set-quick <quick_choice> [--global]
+   "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" write gemini <bool> [--global]
+   "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" write codex <bool> [--global]
+   "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" write glm <bool> [--global]
+   "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" write kimi <bool> [--global]
+   "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" set-quick <quick_choice> [--global]
    ```
    (Pass `--global` explicitly on each command if global scope was chosen.)
 
 8. **Verify & Display Summary**:
    Run:
    ```bash
-   "$CONFIG_SCRIPT" show [--global]
+   "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" show [--global]
    ```
    Inform the user that `/council` will now dynamically dispatch only the enabled consultants.
