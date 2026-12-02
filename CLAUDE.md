@@ -27,6 +27,8 @@
 | Installation | README.md |
 | Marketplace Registry | .claude-plugin/marketplace.json |
 | Plugin Authoring | docs/PLUGIN-AUTHORING.md |
+| Review standards | CODING_STANDARDS.md |
+| Learnings (index) | docs/learnings.md |
 
 ## Claude Code Specifics
 

@@ -101,7 +101,7 @@ printf '%s\n' "$RAW" | jq --arg now "$NOW" --argjson include_assigned "$INCLUDE_
   # Compute resolved status and unblocked flag
   # NOTE: Comparisons computed as variables outside {} to avoid jq parser
   # fragmentation — some builds (Apple jq, older Linux jq) choke on == inside
-  # object constructors. See docs/learnings.md.
+  # object constructors. See docs/learnings/skills-and-workflows.md.
   # Both fields are logically equivalent (no open blockers ↔ all blockers resolved),
   # so we compute once and assign to both.
   [ .[] |

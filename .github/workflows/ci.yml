@@ -17,3 +17,4 @@ jobs:
       - run: bun test plugins/mods-toolbox/renderer
       - run: bun test plugins/jev-guard/tests
       - run: bun test plugins/council/tests
+      - run: bun test plugins/dlc/tests

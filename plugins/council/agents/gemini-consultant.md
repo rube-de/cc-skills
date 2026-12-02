@@ -31,7 +31,7 @@ AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mc
 
 - `write_file(*)` blocks file writes and edits (`edit_file` is checked as `write_file`).
 - `command(*)` blocks shell commands, including those run by subagents (`invoke_subagent`) and workflows (`run_workflow`), which follow the parent's deny rules.
-- `read_url(*)` removes the URL-fetch tool.
+- `read_url(*)` blocks the URL-fetch tool. On agy 1.5.22 the model reports no such tool in print mode even without the rule, so the rule is a guard for other releases.
 - `mcp(*)` blocks MCP tools, including servers loaded from the user's agy config.
 - `read_file` stays allowed, and not only for attached files: agy can read any file your account can read. `@path` attachments need it, so it can't be denied. The deny rules stop changes, not reading.
 - The built-in `image-generator` subagent is not blocked: no rule kind covers subagents by name. A prompt injection can make it write image files under `~/.gemini/antigravity-cli/brain/`, outside both the reviewed repo and the `mktemp -d` sandbox. It can't choose the path or write arbitrary content, but it is a write the deny rules don't stop.
@@ -40,7 +40,7 @@ AGY_DENY='{"permissions":{"deny":["write_file(*)","command(*)","read_url(*)","mc
 
 **Untrusted input: don't rely on these rules.** The omp backend this replaced ran with `--no-tools`, so it could not search; agy can. For third-party or otherwise untrusted diffs, either leave gemini out of the review (`/council:config disable gemini`), or run agy where a leak can't reach anything: a machine or account with no secrets readable and no outbound network beyond the Gemini API.
 
-**Re-verify after every agy update.** These rules are a denylist: a tool added in a later agy release is allowed until a rule covers it. Probes passed on **agy 1.5.20**. After an update, from a `mktemp -d` dir holding one file, ask agy (with `AGY_DENY`) to create a file, `edit_file` the existing one, run `touch`, do the write and `touch` through `invoke_subagent`, call `read_url`, and call an MCP tool. The directory must be unchanged and each denial must show in the reply.
+**Re-verify after every agy update** with `"${CLAUDE_PLUGIN_ROOT}/scripts/probe-agy.sh"`, or `plugins/council/scripts/probe-agy.sh` from the root of a cc-skills checkout (needs jq and a signed-in agy, about a minute). These rules are a denylist: a tool added in a later agy release is allowed until a rule covers it. The script asks agy to write, edit, run `touch`, do both through `invoke_subagent`, call `read_url` and an MCP tool, then checks that its temp dir is unchanged and that agy's own event stream and subagent log show each call denied by a rule. A `read_url` or MCP tool the model says it doesn't have is listed as `n/a`, not tested. Last passed on **agy 1.5.22**.
 
 Also run agy from a throwaway `mktemp -d` cwd, so the reviewed repo is not agy's workspace. Capture repo content (paths, diffs) **before** `cd`, then attach by absolute path:
 

@@ -37,7 +37,7 @@ See [docs/PLUGIN-AUTHORING.md](./docs/PLUGIN-AUTHORING.md) for the full authorin
 - Run `bun scripts/validate-plugins.mjs` and fix any errors before committing — CI runs the same check
 - After adding or moving plugin directories or updating marketplace entries, re-run validation to catch orphaned plugin directories or missing source paths
 - PRs target `main`; semantic-release handles versioning on merge — never edit versions by hand
-- **Prompt engineering review**: When a change touches agent prompts (`prompt: >` blocks, SKILL.md instructions, `*-workflow.md` teammate prompts, `agents/*.md`), review it against known pitfalls in [`docs/learnings.md`](docs/learnings.md) before creating the PR. Specifically check: no literal actions in preambles before numbered workflow gates, no dual numbered sequences, imperatives over aphorisms, and no terminology mismatches with existing workflow steps.
+- **Review against [`CODING_STANDARDS.md`](CODING_STANDARDS.md)** before creating the PR, especially when the change touches agent prompts (SKILL.md, `agents/*.md`, `references/*.md`, workflow prompts).
 
 ## Cross-branch agent context
 
@@ -45,11 +45,9 @@ When picking up work in an unfamiliar area, run `rg -l "" .agentnotes/cdt/` (or 
 
 ## Learnings
 
-Accumulated lessons from developing skills and plugins live in [`docs/learnings.md`](docs/learnings.md).
+Lessons live in one file per topic under `docs/learnings/`; [`docs/learnings.md`](docs/learnings.md) is the index and says how to add one.
 
-**Update it automatically**: When you fix a bug, discover a pitfall, or learn something non-obvious about skill authoring, plugin structure, or agent teams — append it to `docs/learnings.md` with a `> Source:` linking to the relevant file, PR, or docs page. Don't wait to be asked.
-
-**PR review feedback is a learning trigger**: When you fix issues raised by PR reviewers (Copilot, external reviewers, council), add the underlying pattern to `docs/learnings.md` — not just the fix, but the *generalizable mistake* so it's caught at authoring time next round. Include the bad/good pattern and link to the PR. If the fix touches multiple files for the same root cause, document the root cause once (not per file).
+**Record every lesson without being asked**: when you fix a bug, hit a pitfall, or fix a PR review finding, add the generalizable mistake (bad/good pattern, `> Source:` link) to its topic file, once per root cause. `/dlc:pr-check` does this as its last step for review fixes.
 
 ## Agent skills
 

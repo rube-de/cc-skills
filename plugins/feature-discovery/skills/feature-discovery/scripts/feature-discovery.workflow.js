@@ -93,7 +93,7 @@ const SHORTLIST_MAX = depth === 'quick' ? 6 : 12
 // competitor research is bounded. Inventory is a single reused object that
 // doesn't grow with fan-out (see below), and ideas/specced-features are
 // ranked/selected collections where character-slicing would silently drop
-// candidates - see docs/learnings.md. Competitor research is the one
+// candidates - see docs/learnings/skills-and-workflows.md. Competitor research is the one
 // collection that both grows with fan-out (segment count) and isn't itself a
 // ranked/selected output, so it's the one that needs a budget.
 const MAX_CONTEXT_CHARS = 12000
@@ -216,7 +216,7 @@ const COMPETITOR_SCHEMA = {
 
 // maxItems bounds ideas per lens at the source - unlike allIdeas/clean
 // (ranked/selected collections downstream that must never be
-// character-truncated, see docs/learnings.md), this caps how many ideas a
+// character-truncated, see docs/learnings/skills-and-workflows.md), this caps how many ideas a
 // single ideator can generate in the first place, so the curator's prompt
 // can't be blown up by one over-eager lens without ever needing to drop an
 // already-generated candidate.

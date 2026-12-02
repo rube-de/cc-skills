@@ -104,6 +104,8 @@ sh "${CLAUDE_SKILL_DIR}/../../scripts/pr-comments.sh"
   - `REVIEW_BODIES` ← `.review_bodies`
   - `ISSUE_COMMENTS` ← `.issue_comments` (unfiltered — includes PR author + authentic DLC sentinel replies, used for "already replied" detection)
   - `REVIEWER_ISSUE_COMMENTS` ← `.reviewer_issue_comments` (filtered — excludes PR author + authentic DLC sentinels, used for categorization and coverage)
+
+Every thread, reply, review body and issue comment carries `body` (raw) and `body_text` (bot markup, images and repeated "Prompt to fix" blocks removed). Read `body_text` to judge what a comment asks and to take quoted excerpts; `body` stays the source for `dlc-reply` sentinel checks.
 **State check:** If `PR_STATE` is not `OPEN`, abort with: "PR #{PR_NUMBER} is {PR_STATE} — only open PRs can be checked."
 
 **Truncation warning:** If `.summary.truncated` is `true`, warn: "Review data was truncated — some threads or review bodies may be missing from the analysis."
@@ -457,7 +459,7 @@ The reference covers the three branching cases for issue creation, the per-item 
 
 ## Step 6: Commit, Push, and Report
 
-If fixes were made:
+If fixes were made, first record their lessons: read the repo's `AGENTS.md` / `CLAUDE.md` for a learnings file or folder. When one is named, add to it the generalizable mistake behind each Fixed item (bad/good pattern, `> Source:` link to this PR), once per root cause, in the topic it belongs to, and `git add` it with the fixes. Fixes that only correct wording or a typo carry no lesson. Then commit:
 
 ```bash
 git commit -m "fix: address PR review comments"
@@ -494,6 +496,7 @@ PR review compliance check complete.
   - Pending-Human: {n} — {item1_short}; {item2_short}; ...  [only when n > 0; each short is the first 80 chars of the reviewer comment, with a space inserted immediately after every @ character (not deleted — a scoped package name or similar stays recognizable in the notification instead of turning into a different, misleading one); babysit parses this exact line shape]
   - Push: {Pushed {sha} to origin/{branch}}  [if push succeeded]
   - Push: Push failed: {reason}  [if push failed]
+  - Learnings: {n} added to {file(s)}  [or "none: no learnings file named" / "none: fixes carried no lesson"]
   - Follow-up issue: #{number} ({url})  [only if user approved creation]
 ```
 

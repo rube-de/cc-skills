@@ -103,7 +103,7 @@ could theoretically contain, and shell-parsing untrusted text at all is the risk
 not just delimiter collision. Compose the body with the `Write` tool instead — it
 writes bytes to disk without the shell ever parsing them. This is why
 `security`/`quality`/`perf`/`test`/`pr-validity` carry `Write` in `allowed-tools`
-alongside `pr-check` (see `docs/learnings.md` for why that doesn't loosen what
+alongside `pr-check` (see `docs/learnings/skills-and-workflows.md` for why that doesn't loosen what
 those otherwise-read-only skills can actually do).
 
 The title has the same exposure as the body — a `--title "[DLC] {Type}: {summary}"`

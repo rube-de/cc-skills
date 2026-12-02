@@ -311,7 +311,9 @@ done
 
 # --- jq transform ----------------------------------------------------------
 
-jq --arg owner "$OWNER" --arg repo "$REPO" --arg viewer "$VIEWER" '
+jq -L "$(dirname "$0")" --arg owner "$OWNER" --arg repo "$REPO" --arg viewer "$VIEWER" '
+  include "clean-body";
+
   # Authentic DLC sentinel reply: trailing <!-- dlc-reply:{id} --> authored by executing actor or CI bot
   def is_authentic_dlc_reply($v; $author; $body):
     ((($v != "" and $author == $v) or $author == "github-actions[bot]" or $author == "github-actions") and
@@ -327,6 +329,7 @@ jq --arg owner "$OWNER" --arg repo "$REPO" --arg viewer "$VIEWER" '
       database_id: (.databaseId // null),
       author:      (.author.login // "ghost"),
       body:        .body,
+      body_text:   (.body | clean_body),
       state:       .state,
       created_at:  .createdAt,
       reply_type:  "pr_comment"
@@ -343,6 +346,7 @@ jq --arg owner "$OWNER" --arg repo "$REPO" --arg viewer "$VIEWER" '
       database_id: (.databaseId // null),
       author:      (.author.login // "ghost"),
       body:        .body,
+      body_text:   (.body | clean_body),
       created_at:  .createdAt,
       reply_type:  "issue_comment"
     }
@@ -357,6 +361,7 @@ jq --arg owner "$OWNER" --arg repo "$REPO" --arg viewer "$VIEWER" '
       rest_id:         ($first.databaseId // null),
       author:          ($first.author.login // "ghost"),
       body:            $first.body,
+      body_text:       ($first.body | clean_body),
       path:            $thread.path,
       line:            $thread.line,
       created_at:      $first.createdAt,
@@ -370,6 +375,7 @@ jq --arg owner "$OWNER" --arg repo "$REPO" --arg viewer "$VIEWER" '
         rest_id:    (.databaseId // null),
         author:     (.author.login // "ghost"),
         body:       .body,
+        body_text:  (.body | clean_body),
         created_at: .createdAt
       }]
     }

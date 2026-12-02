@@ -158,7 +158,7 @@ gh pr view <PR#> --json title,body,headRefName,baseRefName,files,additions,delet
 ```
 
 **3c. Discover CLAUDE.md files:**
-Search for CLAUDE.md files in the repo root and in directories containing changed files. Use `Glob` to find `**/CLAUDE.md` and `Read` to load the root CLAUDE.md and any others relevant to the changed files. **Preserve scope:** prefix each file's contents with its path (e.g., `### /CLAUDE.md`, `### /packages/api/CLAUDE.md`) so agents know which rules apply to which directories.
+Search for CLAUDE.md files in the repo root and in directories containing changed files. Use `Glob` to find `**/CLAUDE.md` and `Read` to load the root CLAUDE.md and any others relevant to the changed files. **Preserve scope:** prefix each file's contents with its path (e.g., `### /CLAUDE.md`, `### /packages/api/CLAUDE.md`) so agents know which rules apply to which directories. If the repo root has a `CODING_STANDARDS.md`, `Read` it too and append it under `### /CODING_STANDARDS.md`: it holds the repo's review rules.
 
 **3d. Fetch existing PR comments:**
 Run the `fetch-pr-comments.sh` script to retrieve all existing comments on this PR (inline review comments, PR-level comments, and review bodies from all authors):
@@ -177,7 +177,7 @@ Print: "Fetched {total_inline} inline comments, {total_pr_comments} PR comments,
 Compile the context bundle:
 - `PR_DIFF`: the full diff text
 - `PR_META`: title, body, branch names, file list, stats
-- `CLAUDE_MD`: path-prefixed CLAUDE.md contents (or "No CLAUDE.md found")
+- `CLAUDE_MD`: path-prefixed CLAUDE.md and CODING_STANDARDS.md contents (or "No CLAUDE.md found")
 - `FOCUS`: the focus text (or empty)
 - `EXISTING_COMMENTS`: structured JSON of all existing PR comments (for cross-run dedup in Step 5)
 
@@ -204,8 +204,15 @@ echo "HEAD_SHA=$(git rev-parse HEAD)"
 Review agents use `Read`, `Grep`, and `git blame` to examine the actual code — not just the diff. Decide the checkout action based on the SHAs:
 
 - If `HEAD_SHA` matches `PR_HEAD_SHA` → already on the right commit, do nothing.
-- Otherwise → run `gh pr checkout <PR#>`.
-- If checkout fails → warn but continue. Pass a note to agents: "File access unavailable — review from diff only." This lets agents skip `Read`/`git blame` rather than wasting turns on failing tool calls.
+- Otherwise → run `gh pr checkout <PR#>`, then repeat Step 3c and replace `CLAUDE_MD` with the result: the rule files you read before came from the previous branch.
+- If checkout fails → warn but continue. The rule files you read came from the previous branch, so replace `CLAUDE_MD` with the files at the PR head, which need no checkout: list them with the first command below, then read the root ones and any in directories containing changed files with the second. If that fails too, set `CLAUDE_MD` to "Not loaded: PR branch checkout failed". Pass a note to agents: "File access unavailable — review from diff only." This lets agents skip `Read`/`git blame` rather than wasting turns on failing tool calls.
+
+```bash
+gh api "repos/{owner}/{repo}/git/trees/<PR_HEAD_SHA>?recursive=1" --jq '.tree[].path | select(test("(^|/)CLAUDE\\.md$|^CODING_STANDARDS\\.md$"))'
+gh api "repos/{owner}/{repo}/contents/<path>?ref=<PR_HEAD_SHA>" -H "Accept: application/vnd.github.raw"
+```
+
+`gh` fills in `{owner}` and `{repo}` itself; replace only the `<…>` parts.
 
 Close Step 3.5 with a phase-end Bash call (required on every branch — already-on-commit, checkout-succeeded, and checkout-failed-but-continuing):
 
