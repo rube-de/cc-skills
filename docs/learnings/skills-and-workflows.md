@@ -94,7 +94,7 @@ Neither `Write` nor `Edit` is an enforced capability boundary here — the same 
 > Source: [Issue #47](https://github.com/rube-de/cc-skills/issues/47) — `pr-validity` sub-skill is read-only analysis; intentionally excludes `Write`/`Edit` to match the scan-only pattern of `security`/`quality`/`perf`/`test`.
 > Source: [`plugins/dlc/skills/pr-validity/SKILL.md`](../../plugins/dlc/skills/pr-validity/SKILL.md) — compare `allowed-tools` with [`pr-check/SKILL.md`](../../plugins/dlc/skills/pr-check/SKILL.md)
 
-**Exception (Issue #245):** `security`/`quality`/`perf`/`test`/`pr-validity` later gained `Write` back — narrowly, for one purpose: composing an issue body that embeds untrusted raw tool output (see the heredoc-injection row in [common-pitfalls](common-pitfalls.md)) without heredocing it. This doesn't reverse the rule above. `allowed-tools` is additive pre-approval, never a capability boundary (see the corollary under "Reference bundled scripts from a SKILL.md body") — these skills already had unrestricted `Bash`, which can write any file via shell redirection, so adding `Write` grants no new capability. It only removes a permission prompt on the one safe path for untrusted content. The "read-only intent" signal these skills communicate is still accurate: none of them writes to a repo file, only to their own scratch path under `${TMPDIR:-/tmp}`.
+**Exception (Issue #245):** `security`/`quality`/`perf`/`test`/`pr-validity` later gained `Write` back — narrowly, for one purpose: composing an issue body that embeds untrusted raw tool output (see the heredoc-injection row in [common-pitfalls](common-pitfalls.md)) without heredocing it. This doesn't reverse the rule above. `allowed-tools` is additive pre-approval, never a capability boundary (see the corollary under "Reference bundled files through a variable Claude Code substitutes in the text") — these skills already had unrestricted `Bash`, which can write any file via shell redirection, so adding `Write` grants no new capability. It only removes a permission prompt on the one safe path for untrusted content. The "read-only intent" signal these skills communicate is still accurate: none of them writes to a repo file, only to their own scratch path under `${TMPDIR:-/tmp}`.
 >
 > Source: [Issue #245](https://github.com/rube-de/cc-skills/issues/245), [PR #246](https://github.com/rube-de/cc-skills/pull/246)
 
@@ -595,6 +595,8 @@ Workflow({ scriptPath: "${CLAUDE_SKILL_DIR}/scripts/feature-discovery.workflow.j
 ```
 
 An earlier version of this lesson said `${CLAUDE_PLUGIN_ROOT}` never resolves in a skill body. The current docs list it there. Check a claim about what Claude Code supports against the docs again before building on it.
+
+Corollary: `allowed-tools` is additive pre-approval, never a block. A misspelled tool name there triggers a permission prompt; it doesn't break the skill the way a wrong path does.
 
 > Source: [skills reference](https://code.claude.com/docs/en/skills.md) (available string substitutions) and [plugins reference](https://code.claude.com/docs/en/plugins-reference.md) (where each variable resolves), read 2026-12-03; `feature-discovery` plugin port; [PR #302](https://github.com/rube-de/cc-skills/pull/302).
 
