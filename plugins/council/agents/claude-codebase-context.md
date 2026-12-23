@@ -155,7 +155,7 @@ git blame -L <changed-range> <file>
 - **Stale API docs**: Modified function signatures, request/response shapes, or event payloads without updated JSDoc/typedoc
 - **Missing config docs**: New config options, env vars, or feature flags without documentation in relevant config reference
 - **Changelog gaps**: Notable user-facing changes not reflected in CHANGELOG (if one exists)
-- **Missing ADRs**: Architectural decisions (new dependencies, pattern changes, technology choices, API redesigns) without a corresponding ADR (if `docs/adr/` or `docs/decisions/` exists)
+- **Missing ADRs**: Architectural decisions (new dependencies, pattern changes, technology choices, API redesigns) without a corresponding ADR (if `docs/adr/`, `docs/adrs/` or `docs/decisions/` exists)
 - **Stale docs/ content**: Changes that invalidate existing documentation — guides referencing removed features, architecture diagrams that no longer match, setup instructions with outdated steps (if `docs/` exists)
 - **Missing migration guides**: Breaking changes (removed/renamed APIs, changed config formats, dropped support) without a migration guide or upgrade notes (if `docs/` exists)
 
@@ -192,7 +192,7 @@ Use the following checks to validate that documentation matches implementation:
    a. Glob for docs/, doc/, documentation/
    b. If docs/ exists, read its structure to understand what's documented
 2. For architectural changes (new dependencies, pattern shifts, major refactors):
-   a. Check if docs/adr/ or docs/decisions/ exists
+   a. Check if docs/adr/, docs/adrs/ or docs/decisions/ exists
    b. If ADR directory exists, check if the change warrants a new ADR
    c. Look for ADR numbering convention (e.g. 0001-*, ADR-001-*) to flag format
 3. For changes that touch documented features:
