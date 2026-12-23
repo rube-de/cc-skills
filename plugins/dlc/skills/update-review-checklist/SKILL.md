@@ -45,7 +45,7 @@ Capture the original calling directory once, before any later step changes cwd i
 ORIG_CWD="$(pwd)"
 ```
 
-Read `$ARGUMENTS` and extract:
+Read `$ARGUMENTS` (Claude Code) or the arguments in the user's message (omp, which doesn't fill in the placeholder) and extract:
 
 - `REPO` — optional positional `owner/name`. If absent, default to `gh repo view --json owner,name` for the current working directory.
 - `LOOKBACK` — `--lookback <Nd>` (default `30d`). Format is a positive integer followed by `d`.
