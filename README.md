@@ -11,7 +11,7 @@ A monorepo of [Claude Code](https://docs.anthropic.com/en/docs/claude-code) plug
 |--------|----------|---------|-----|-------------|
 | [council](./plugins/council/) | Code Review | Plugin or Skill | [With gaps](#omp-support) | Orchestrate Gemini 4 Neon, Codex, GLM-5.3, and Kimi K3 for consensus-driven reviews |
 | [cdt](./plugins/cdt/) | Development | Plugin only | No | Multi-agent dev team with five modes: plan, dev, full, auto, and bugfix via Agent Teams |
-| [pm](./plugins/pm/) | Productivity | Plugin or Skill | Yes | GitHub issue lifecycle: create, triage, and audit issues for LLM agent teams |
+| [pm](./plugins/pm/) | Productivity | Plugin or Skill | [With gaps](#omp-support) | GitHub issue lifecycle: create, triage, and audit issues for LLM agent teams |
 | [plugin-dev](./plugins/plugin-dev/) | Development | Plugin or Skill | No | Scaffold plugins, validate SKILL.md frontmatter, audit hooks |
 | [temporal](./plugins/temporal/) | Development | Plugin or Skill | Yes | Temporal durable execution: CLI, SDK patterns, workflow orchestration |
 | [doppler](./plugins/doppler/) | DevOps | Plugin or Skill | Yes | Doppler secrets management: CLI, secrets injection, CI/CD integrations |
@@ -99,6 +99,7 @@ Skills are called `/skill:<name>` in omp: `/council` is `/skill:council`, and `/
 | council | No check for missing CLIs when a session starts; a review still checks. A review runs in your session instead of a separate subagent. With the default `native` backend, Claude subagents use the model in their own file, so `/council:config subagent model` has no effect. An agent of your own with the same name, such as `codex-consultant`, replaces council's |
 | dlc | `babysit` doesn't work: it needs Claude Code's scheduled tasks and `/loop`. `update-review-checklist` can't be scheduled and sends no push notification |
 | jules-review | Same as council, which it uses for the review |
+| pm | `brainstorm` can't hand off to implementation planning: that needs cdt, which doesn't support omp |
 
 ### Skills via npx (Not Recommended)
 
