@@ -69,7 +69,7 @@ omp reads `.omp-plugin/marketplace.json` instead, which lists only the plugins t
 
 - Add the plugin's Host support on omp to the table in `README.md`, with any gaps.
 - Follow [docs/learnings/omp.md](learnings/omp.md) for names and paths that differ between Claude Code and omp.
-- Run `bun scripts/check-omp-install.mjs` (needs `omp` on PATH). CI runs it too.
+- Run `bun scripts/check-omp-install.mjs` (needs `omp` on PATH). `bun run check` includes it.
 
 Leave out plugins that depend on hooks, the Workflow tool or Claude Code's UI.
 
@@ -129,17 +129,17 @@ mods-toolbox/
 
 - Leave `version` out of `plugin.json`: the marketplace entry carries it and semantic-release bumps it.
 - `.claude-plugin/types/` is written by Claude Code on load and is gitignored.
-- `bun scripts/validate-plugins.mjs` only checks that `hooks/` exists. Also run `claude plugin validate plugins/<name>` and `claude plugin test plugins/<name>`; CI does not run them yet.
+- `bun scripts/validate-plugins.mjs` only checks that `hooks/` exists. Also run `claude plugin validate plugins/<name>`, which CI doesn't, and add `claude plugin test plugins/<name>` to the `test` script in `package.json`, which CI runs.
 
 ## Validation
 
-Always validate before committing:
+Before committing, run everything CI runs (needs `claude` and `omp` on PATH):
 
 ```bash
-bun scripts/validate-plugins.mjs
+bun run check
 ```
 
-This checks:
+Its first step, `bun run validate`, checks:
 1. All entries pass JSON Schema validation
 2. All source paths exist on disk
 3. No orphaned plugin directories without marketplace entries
@@ -147,6 +147,7 @@ This checks:
 5. No `.claude-plugin/plugin.json` pins a `version` (at install it would override the marketplace entry, which semantic-release bumps)
 6. Every agent file under `agents/` (subfolders included, since Claude Code scans them) has frontmatter that parses as YAML (Claude Code loads an agent whose frontmatter doesn't parse with every field dropped) and declares none of `hooks`, `mcpServers`, `permissionMode` or `initialPrompt`, which Claude Code ignores for plugin agents. Register hooks in `hooks/hooks.json`, declare MCP servers in the plugin's `.mcp.json`, and grant a server's tools in `tools`: `mcp__plugin_<plugin>_<server>__*` for a server in the plugin's `.mcp.json`, `mcp__<server>__*` for one the user configured
 7. Every entry in `.omp-plugin/marketplace.json` matches its entry in `.claude-plugin/marketplace.json`
+8. Skills of plugins in the omp catalog don't use `${CLAUDE_SKILL_DIR}`, say what to do when `${CLAUDE_PLUGIN_ROOT}` isn't expanded, and give omp's name for each agent they launch
 
 ## Common Mistakes
 

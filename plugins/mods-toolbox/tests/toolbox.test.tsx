@@ -196,15 +196,14 @@ describe('layout', () => {
     await toolbox($)
 
     const ui = await $.ui.mount({ ...band(140), surface: 'terminal' })
-    const drawn = await ui.drawn()
-    expect((drawn as Drawn).children?.[0]).toMatchObject({
-      type: 'Box',
-      props: { flexDirection: 'row', justifyContent: 'flex-end' },
-    })
+    // Found from the checklist up: how deep the engine nests the band varies by version.
+    const row = pathTo(await ui.drawn(), 'Read your brand notes')?.find(
+      node => node.props?.justifyContent === 'flex-end'
+    )
+    expect(row).toMatchObject({ type: 'Box', props: { flexDirection: 'row' } })
     // 140 = 72 for the checklist + 2 apart + 66 for the popup.
-    expect(JSON.stringify(drawn)).toContain('"width":72')
-    expect(JSON.stringify(drawn)).toContain('"width":66')
-    expect(await ui.find({ type: 'Text', text: 'Read your brand notes' })).toBeDefined()
+    expect(JSON.stringify(row)).toContain('"width":72')
+    expect(JSON.stringify(row)).toContain('"width":66')
   })
 
   test('narrow: the checklist folds to its header and the popup sits under it, right-aligned', async ($, on) => {
