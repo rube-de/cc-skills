@@ -106,6 +106,54 @@ describe("validate-plugins.mjs omp catalog check", () => {
   });
 });
 
+describe("validate-plugins.mjs omp skill text check", () => {
+  // The fixture with a skill made of the given body and, optionally, a linked file.
+  function skillFixture(body, linked) {
+    const dir = fixture(CLEAN);
+    const skill = join(dir, "plugins/demo/skills/run");
+    mkdirSync(skill, { recursive: true });
+    writeFileSync(join(skill, "SKILL.md"), `---\nname: run\ndescription: Runs the demo.\n---\n\n${body}\n`);
+    if (linked) writeFileSync(join(skill, "WORKFLOWS.md"), `${linked}\n`);
+    return dir;
+  }
+
+  const PATH_NOTE = "If `CLAUDE_PLUGIN_ROOT` still shows as an unexpanded placeholder, use the plugin's folder.";
+  const NAME_NOTE = "Launch `demo:helper` in Claude Code and `helper` in omp.";
+
+  test("passes when both notes are there", () => {
+    const body = `${PATH_NOTE}\n\n${NAME_NOTE}\n\nsh "\${CLAUDE_PLUGIN_ROOT}/scripts/run.sh"`;
+    const { exitCode, stdout } = validate(skillFixture(body, `${NAME_NOTE}\n\nTask(demo:helper)`));
+    expect(stdout).toContain("✓ omp plugins' skill text works on omp");
+    expect(exitCode).toBe(0);
+  });
+
+  test("fails on CLAUDE_SKILL_DIR, which omp never expands", () => {
+    const { exitCode, stdout } = validate(skillFixture('sh "${CLAUDE_SKILL_DIR}/run.sh"'));
+    expect(exitCode).toBe(1);
+    expect(stdout).toContain("plugins/demo/skills/run/SKILL.md: omp never expands ${CLAUDE_SKILL_DIR}");
+  });
+
+  test("fails when a linked file uses CLAUDE_PLUGIN_ROOT and SKILL.md has no path note", () => {
+    const { exitCode, stdout } = validate(skillFixture("Read WORKFLOWS.md.", 'sh "${CLAUDE_PLUGIN_ROOT}/run.sh"'));
+    expect(exitCode).toBe(1);
+    expect(stdout).toContain("plugins/demo/skills/run/SKILL.md: say what to do when CLAUDE_PLUGIN_ROOT isn't expanded");
+  });
+
+  test("fails on a prefixed agent name in a file that doesn't give omp's name", () => {
+    const { exitCode, stdout } = validate(skillFixture(NAME_NOTE, "Task(demo:helper)"));
+    expect(exitCode).toBe(1);
+    expect(stdout).toContain('plugins/demo/skills/run/WORKFLOWS.md: "demo:helper" is unknown on omp');
+  });
+
+  test("leaves plugins outside the omp catalog alone", () => {
+    const dir = skillFixture('sh "${CLAUDE_SKILL_DIR}/run.sh"');
+    const catalog = readCatalog(dir);
+    catalog.plugins = [];
+    writeFileSync(join(dir, ".omp-plugin/marketplace.json"), JSON.stringify(catalog));
+    expect(validate(dir).stdout).not.toContain("omp never expands");
+  });
+});
+
 describe("validate-plugins.mjs agent frontmatter check", () => {
   test("passes a clean plugin agent", () => {
     const { exitCode, stdout } = validate(fixture(CLEAN));
