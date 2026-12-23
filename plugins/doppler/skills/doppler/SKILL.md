@@ -95,7 +95,7 @@ These commands delete, overwrite, or lock shared secrets and structure. Other pe
 Before running any of them:
 
 1. State the exact target and scope: project, environment, config, and secret names, and whether the config is production (e.g. `prd`).
-2. Get explicit confirmation from the user for that exact command via `AskUserQuestion` (options: **Run** / **Cancel**). On Cancel, or if no answer can be obtained, don't run it.
+2. Get explicit confirmation from the user for that exact command via `AskUserQuestion` (Claude Code) or `ask` (omp) (options: **Run** / **Cancel**). On Cancel, or if no answer can be obtained, don't run it.
 3. `secrets set`, `secrets upload`, `import`, and `configs tokens revoke` have no `--yes` and never prompt: your confirmation is the only gate. Where the CLI prompts, `--yes` skips that prompt. Add it only after the user has confirmed the exact command; never add it on the user's behalf.
 
 ## Secrets Injection Patterns

@@ -12,6 +12,15 @@ agent: general-purpose
 
 Orchestrate multiple external AI consultants to provide thorough, consensus-driven feedback on plans, code, and architectural decisions.
 
+## Host Differences
+
+These apply to this file, [WORKFLOWS.md](WORKFLOWS.md) and [QUICK-REFERENCE.md](QUICK-REFERENCE.md).
+
+- **Script paths:** where `CLAUDE_PLUGIN_ROOT` still shows as an unexpanded placeholder, replace it with this plugin's absolute folder before running the command. That is two levels above this skill's folder, whose path is shown when the skill loads (`Base directory for this skill` in Claude Code, `[Skill file: …]` in omp).
+- **Agent names:** launch `council:<agent>` in Claude Code and the bare `<agent>` in omp, e.g. `council:glm-consultant` / `glm-consultant`. omp rejects the prefixed name as an unknown agent.
+- **Agent tool:** "Task" means Claude Code's Task tool or omp's `task` tool. In omp, leave out `model=` and `timeout=`: each agent runs on the model in its own file, and tasks have no deadline of their own. Put the timeout in the consultant's prompt instead: "Stop your CLI call after `$TIMEOUT` seconds and report a timeout", with the number filled in.
+- **Command names:** `/council` and `/council:review-plan` are `/skill:council` and `/skill:review-plan` in omp. `/council:config` is the same in both.
+
 ## Configuration & Pre-Flight Checks (MANDATORY)
 
 ### Step 0: Read Configuration & Active Consultants
@@ -19,7 +28,7 @@ Orchestrate multiple external AI consultants to provide thorough, consensus-driv
 Before invoking any consultant, resolve the active consultant set:
 
 ```bash
-CONFIG_SCRIPT="${CLAUDE_SKILL_DIR}/../../scripts/council-config.sh"
+CONFIG_SCRIPT="${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh"
 if [ -x "$CONFIG_SCRIPT" ] && (command -v jq >/dev/null 2>&1 || command -v jaq >/dev/null 2>&1); then
   if ! "$CONFIG_SCRIPT" exists; then
     echo "Notice: Council running with defaults. Run /council:config to customize active consultants."
@@ -39,7 +48,7 @@ else
   SUBAGENT_BACKEND="native"
   DEEP_MODEL="opus"
   TIMEOUT="300"
-  if [ -d "${CLAUDE_SKILL_DIR}/../../agents" ]; then
+  if [ -d "${CLAUDE_PLUGIN_ROOT}/agents" ]; then
     ENABLED_SUBAGENTS="claude-deep-review claude-codebase-context review-scorer"
   else
     ENABLED_SUBAGENTS=""
@@ -47,12 +56,12 @@ else
 fi
 ```
 
-If the user explicitly invoked `/council config`, invoke the `/council:config` command workflow (see `plugins/council/commands/config.md`) using `council-config.sh` (via Bash) and `AskUserQuestion` for interactive selections, instead of running a review.
+If the user explicitly invoked `/council config`, invoke the `/council:config` command workflow (see `plugins/council/commands/config.md`) using `council-config.sh` (via Bash) and `AskUserQuestion` (Claude Code) or `ask` (omp) for interactive selections, instead of running a review.
 
 ### Step 1: Check CLI Availability for Enabled Consultants
 
 ```bash
-CONFIG_SCRIPT="${CLAUDE_SKILL_DIR}/../../scripts/council-config.sh"
+CONFIG_SCRIPT="${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh"
 if [ -x "$CONFIG_SCRIPT" ] && (command -v jq >/dev/null 2>&1 || command -v jaq >/dev/null 2>&1); then
   "$CONFIG_SCRIPT" check-cli || true
 fi
@@ -71,7 +80,7 @@ Before running the block, set its first line to `ALLOW_UNSCANNED=true` if and on
 
 ```bash
 ALLOW_UNSCANNED=false  # set to true only per the flag-parsing rule above
-CONFIG_SCRIPT="${CLAUDE_SKILL_DIR}/../../scripts/council-config.sh"
+CONFIG_SCRIPT="${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh"
 if [ -x "$CONFIG_SCRIPT" ] && (command -v jq >/dev/null 2>&1 || command -v jaq >/dev/null 2>&1); then
   AVAILABLE_CONSULTANTS=$("$CONFIG_SCRIPT" get-available) || AVAILABLE_CONSULTANTS="unknown"
 else
@@ -91,7 +100,7 @@ elif [ "$ALLOW_UNSCANNED" = true ]; then
 else
   echo "NOTICE: gitleaks not installed — secret scan skipped; install: brew install gitleaks"
   echo "Council stopped before contacting any consultant."
-  echo "Callers (skills/agents): do NOT add --allow-unscanned yourself. Ask the user; re-invoke with --allow-unscanned only after the user explicitly approves skipping the secret scan."
+  echo "Callers (skills/agents): do NOT add --allow-unscanned yourself. Ask the user with AskUserQuestion (Claude Code) or ask (omp); re-invoke with --allow-unscanned only after the user explicitly approves skipping the secret scan."
   exit 2
 fi
 ```
@@ -143,22 +152,22 @@ t=15s: Launch Consultant 4 (if enabled)
 
 Invoked via CLI. Each brings a different AI model's perspective. All receive the **same prompt** for consensus.
 
-| Agent | CLI | Strength | Expertise Weight |
+| Agent (Claude Code / omp) | CLI | Strength | Expertise Weight |
 |-------|-----|----------|------------------|
-| `council:gemini-consultant` | `agy`, model `gemini-4-neon-high`, deny rules required (full command in the agent doc) | Architecture, security | Security: 0.9, Architecture: 0.85 |
-| `council:codex-consultant` | `codex` | PR review, bugs | Debugging: 0.9, Security: 0.8 |
-| `council:glm-consultant` | `omp -p --no-tools --model zai/glm-5.3:max` | Alternative views, algorithms | Algorithms: 0.85, Architecture: 0.80 |
-| `council:kimi-consultant` | `omp -p --no-tools --model kimi-code/k3` | Code analysis, algorithms | Code Quality: 0.80, Algorithms: 0.80 |
+| `council:gemini-consultant` / `gemini-consultant` | `agy`, model `gemini-4-neon-high`, deny rules required (full command in the agent doc) | Architecture, security | Security: 0.9, Architecture: 0.85 |
+| `council:codex-consultant` / `codex-consultant` | `codex` | PR review, bugs | Debugging: 0.9, Security: 0.8 |
+| `council:glm-consultant` / `glm-consultant` | `omp -p --no-tools --model zai/glm-5.3:max` | Alternative views, algorithms | Algorithms: 0.85, Architecture: 0.80 |
+| `council:kimi-consultant` / `kimi-consultant` | `omp -p --no-tools --model kimi-code/k3` | Code analysis, algorithms | Code Quality: 0.80, Algorithms: 0.80 |
 
 ### Claude Subagents (Concern Depth — Review Workflows Only)
 
 Each subagent brings deep analysis with configurable execution backends (`native` Task, `omp`, or `claude-cli`) and model selection:
 
-| Agent | Default Model | Configurable Model | Concern | Unique Capability |
+| Agent (Claude Code / omp) | Default Model | Configurable Model | Concern | Unique Capability |
 |-------|---------------|-------------------|---------|-------------------|
-| `council:claude-deep-review` | opus | `opus` or `sonnet` | Security, bugs, performance | Traces input paths, follows call chains, profiles hot paths |
-| `council:claude-codebase-context` | sonnet | sonnet | Quality, compliance, history, docs | Reads CLAUDE.md rules, greps codebase patterns, runs git blame |
-| `council:review-scorer` | sonnet | sonnet | Confidence scoring | Uniform 0-100 evaluation across all findings |
+| `council:claude-deep-review` / `claude-deep-review` | opus | `opus` or `sonnet` | Security, bugs, performance | Traces input paths, follows call chains, profiles hot paths |
+| `council:claude-codebase-context` / `claude-codebase-context` | sonnet | sonnet | Quality, compliance, history, docs | Reads CLAUDE.md rules, greps codebase patterns, runs git blame |
+| `council:review-scorer` / `review-scorer` | sonnet | sonnet | Confidence scoring | Uniform 0-100 evaluation across all findings |
 ### Dual-Layer Architecture (Review Workflows)
 
 ```
@@ -474,7 +483,7 @@ See "Dual-Layer Architecture" section above and WORKFLOWS.md Workflow B for deta
 Quick mode runs **up to 2 agents** — one external consultant (for fast external perspective) and one Claude subagent (for codebase depth), gated by your configuration:
 
 1. **External Slot Selection** (dynamic based on config):
-   - Run `"${CLAUDE_SKILL_DIR}/../../scripts/council-config.sh" get-quick`.
+   - Run `"${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" get-quick`.
    - The command resolves the configured `settings.quick_consultant` (`auto`, `gemini`, `codex`, `glm`, or `kimi`) against enabled consultants and installed CLIs.
    - `auto` selects the first enabled consultant in priority order: `gemini` → `codex` → `glm` → `kimi`.
    - An explicit consultant that is disabled or unavailable falls back to the same `auto` resolution.

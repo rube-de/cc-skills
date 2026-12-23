@@ -166,7 +166,7 @@ Show a structured report by category:
 
 ### Step 8: Interactive Remediation
 
-For each non-healthy category, use `AskUserQuestion` to get approval:
+For each non-healthy category, use `AskUserQuestion` (Claude Code) or `ask` (omp) to get approval:
 
 **Close Candidates:**
 ```text
@@ -204,7 +204,7 @@ Options:
   - Skip
 ```
 
-For "review each" options, iterate through issues one at a time with per-issue `AskUserQuestion`.
+For "review each" options, iterate through issues one at a time with per-issue `AskUserQuestion` (Claude Code) or `ask` (omp).
 
 ### Step 9: Execute Approved Actions
 
@@ -249,4 +249,4 @@ After all actions complete, print a final summary:
 Total: 10 actions taken across 10 issues.
 ```
 
-Suggest: "Run `/pm:next` to see what to work on now that the backlog is cleaned up."
+Suggest: "Run `/pm:next` (Claude Code) or `/skill:next` (omp) to see what to work on now that the backlog is cleaned up."

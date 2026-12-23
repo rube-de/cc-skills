@@ -32,17 +32,17 @@ Analyze open GitHub issues, build a dependency graph, and recommend the highest-
 
 ### Step 1: Fetch and Pre-process Issues
 
-Run the `open-issues.sh` script from the plugin's `scripts/` directory:
+Run the `open-issues.sh` script from the plugin's `scripts/` directory. If `CLAUDE_PLUGIN_ROOT` still shows as an unexpanded placeholder, replace it with this plugin's absolute folder first: two levels above this skill's folder, whose path is shown when the skill loads (`Base directory for this skill` in Claude Code, `[Skill file: …]` in omp).
 
 ```bash
 # Auto-detect repository from current directory
-sh "${CLAUDE_SKILL_DIR}/../../scripts/open-issues.sh"
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/open-issues.sh"
 
 # Or specify repository explicitly
-sh "${CLAUDE_SKILL_DIR}/../../scripts/open-issues.sh" OWNER/REPO
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/open-issues.sh" OWNER/REPO
 
 # Include assigned issues in results
-sh "${CLAUDE_SKILL_DIR}/../../scripts/open-issues.sh" --include-assigned
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/open-issues.sh" --include-assigned
 ```
 
 **Validate the response:**
@@ -132,7 +132,7 @@ For each recommendation, show a brief rationale:
 
 ### Step 6: Interactive Selection
 
-Use `AskUserQuestion` to let the user choose:
+Use `AskUserQuestion` (Claude Code) or `ask` (omp) to let the user choose:
 
 ```text
 Question: "Which issue do you want to work on?"
@@ -151,4 +151,4 @@ After selection:
    ```bash
    gh issue edit ISSUE_NUMBER --add-assignee @me
    ```
-4. Suggest: "Run `/pm:update` periodically to audit stale issues."
+4. Suggest: "Run `/pm:update` (Claude Code) or `/skill:update` (omp) periodically to audit stale issues."

@@ -51,17 +51,15 @@ delete schema.$id;
 // 1. Schema validation
 const ajv = new Ajv({ allErrors: true, strict: false });
 const validate = ajv.compile(schema);
-const valid = validate(marketplace);
+const schemaErrors = (catalog) =>
+  validate(catalog) ? [] : validate.errors.map((err) => `${err.instancePath || "/"}: ${err.message || "unknown error"}`);
+const marketplaceErrors = schemaErrors(marketplace);
 
-if (valid) {
+if (marketplaceErrors.length === 0) {
   console.log("  ✓ Schema validation passed");
 } else {
   console.log("  ✗ Schema validation failed:");
-  validate.errors.forEach((err) => {
-    const path = err.instancePath || "/";
-    const msg = err.message || "unknown error";
-    console.log(`    - ${path}: ${msg}`);
-  });
+  marketplaceErrors.forEach((e) => console.log(`    - ${e}`));
   hasErrors = true;
 }
 
@@ -250,6 +248,45 @@ if (agentErrors.length === 0) {
   console.log("  ✗ Plugin agent frontmatter issues:");
   agentErrors.forEach((e) => console.log(`    - ${e}`));
   hasErrors = true;
+}
+
+// 7. The omp catalog lists a subset of the Claude catalog, entry for entry
+// (docs/adrs/0002-omp-catalog-lists-supported-plugins.md).
+const ompCatalogFile = join(rootDir, ".omp-plugin/marketplace.json");
+
+if (!existsSync(ompCatalogFile)) {
+  console.log("  ✗ .omp-plugin/marketplace.json is missing; omp would offer every plugin in the Claude catalog");
+  hasErrors = true;
+} else {
+  const ompCatalog = JSON.parse(readFileSync(ompCatalogFile, "utf-8"));
+  const ompErrors = schemaErrors(ompCatalog);
+
+  for (const field of ["name", "version"]) {
+    if (ompCatalog[field] !== marketplace[field]) {
+      ompErrors.push(`marketplace "${field}" differs from .claude-plugin/marketplace.json`);
+    }
+  }
+
+  for (const entry of ompCatalog.plugins ?? []) {
+    const claudeEntry = plugins.find((p) => p.name === entry.name);
+    if (!claudeEntry) {
+      ompErrors.push(`${entry.name}: not in .claude-plugin/marketplace.json`);
+      continue;
+    }
+    for (const field of new Set([...Object.keys(claudeEntry), ...Object.keys(entry)])) {
+      if (!Bun.deepEquals(entry[field], claudeEntry[field])) {
+        ompErrors.push(`${entry.name}: "${field}" differs from .claude-plugin/marketplace.json`);
+      }
+    }
+  }
+
+  if (ompErrors.length === 0) {
+    console.log("  ✓ omp catalog matches the Claude catalog");
+  } else {
+    console.log("  ✗ .omp-plugin/marketplace.json issues:");
+    ompErrors.forEach((e) => console.log(`    - ${e}`));
+    hasErrors = true;
+  }
 }
 
 // Summary

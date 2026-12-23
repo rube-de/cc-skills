@@ -10,7 +10,7 @@ Rules every review of this repo applies. Each one is a judgement call no automat
 - **Imperatives, not aphorisms.** A companion file is reached by "Read X now" at the step that needs it. [skill-authoring](docs/learnings/skill-authoring.md)
 - **Positive framing.** State the target behaviour; a prohibition earns its place only as a hard guardrail, paired with the positive. [skills-and-workflows](docs/learnings/skills-and-workflows.md)
 - **A rule needed across steps lives in SKILL.md**, not only in a progressively disclosed reference. [common-pitfalls](docs/learnings/common-pitfalls.md)
-- **Namespaced agent names** (`plugin:agent`) in every Task/Agent call. [skills-and-workflows](docs/learnings/skills-and-workflows.md)
+- **Namespaced agent names** (`plugin:agent`) in every Task/Agent call. A plugin in the omp catalog also gives omp's bare name. [omp](docs/learnings/omp.md), [skills-and-workflows](docs/learnings/skills-and-workflows.md)
 - **`AskUserQuestion` is gated by `UNATTENDED`** wherever a skill can run in a loop. [skills-and-workflows](docs/learnings/skills-and-workflows.md)
 - **A shared reference names only tools every consumer's `allowed-tools` grants.** [skills-and-workflows](docs/learnings/skills-and-workflows.md)
 
@@ -18,7 +18,7 @@ Rules every review of this repo applies. Each one is a judgement call no automat
 
 - **Every bash block is self-contained.** Each tool call is a fresh shell, so a block defines every variable it uses; a guard variable expands as `"${VAR:?}"` so an unset one stops the command instead of disabling the guard. [skills-and-workflows](docs/learnings/skills-and-workflows.md), [council](docs/learnings/council.md)
 - **Text posted to GitHub goes through a file** (`Write` tool, then `--body-file` / `-F body=@file`), never a heredoc or an interpolated string. [common-pitfalls](docs/learnings/common-pitfalls.md)
-- **Bundled scripts are referenced with `${CLAUDE_SKILL_DIR}`** from a SKILL.md body. [shell-code](docs/learnings/shell-code.md)
+- **Bundled scripts are referenced with `${CLAUDE_PLUGIN_ROOT}/…`** from a SKILL.md body. A plugin in the omp catalog also says what to do when it isn't expanded; a skill of any other plugin may use `${CLAUDE_SKILL_DIR}`. [shell-code](docs/learnings/shell-code.md), [omp](docs/learnings/omp.md)
 - **Detect before act:** a state-changing command runs only after a check shows it's needed. [skills-and-workflows](docs/learnings/skills-and-workflows.md)
 
 ## External CLIs and security claims
