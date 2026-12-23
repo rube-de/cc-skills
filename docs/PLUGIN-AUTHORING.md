@@ -67,7 +67,7 @@ Add an entry to `.claude-plugin/marketplace.json`:
 
 omp reads `.omp-plugin/marketplace.json` instead, which lists only the plugins that work there. To support omp, copy the plugin's entry there unchanged; the validator fails when the two differ. Then:
 
-- Add the plugin's omp support to the table in `README.md`, with any gaps.
+- Add the plugin's Host support on omp to the table in `README.md`, with any gaps.
 - Follow [docs/learnings/omp.md](learnings/omp.md) for names and paths that differ between Claude Code and omp.
 - Run `bun scripts/check-omp-install.mjs` (needs `omp` on PATH). CI runs it too.
 

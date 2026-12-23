@@ -31,7 +31,7 @@ claude plugin install jules-review@rube-cc-skills
 
 - Auto-detects Jules PRs from branch name or PR author
 - Smart mode selection: auto-quick for small diffs (≤100 lines), full review for larger changes
-- Delegates to `/council review` (full) or `/council quick` (parallel triage)
+- Delegates to `/council review` (full) or `/council quick` (parallel triage), called `/skill:council` in omp
 - Posts GitHub PR reviews with inline line comments on diff-relevant findings
 - Tags `@jules` in review body and inline comments for Jules to act on
 - Maps council severity to a proposed GitHub review event (APPROVE, COMMENT, REQUEST_CHANGES), then asks before posting: post as proposed, downgrade to COMMENT, or cancel

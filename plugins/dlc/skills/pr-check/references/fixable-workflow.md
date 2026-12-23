@@ -43,7 +43,7 @@ Assign a confidence level:
 
 **Medium or Low confidence** — genuinely ambiguous items where reasonable engineers would disagree — split by mode:
 
-- **Attended runs** (`UNATTENDED` unset or false): Use `AskUserQuestion` to present:
+- **Attended runs** (`UNATTENDED` unset or false): Use `AskUserQuestion` (Claude Code) or `ask` (omp) to present:
   - The quoted reviewer comment
   - Your assessment (which criteria passed/failed and why)
   - Options: "Implement as suggested" / "Skip this comment" / "Implement with modification"

@@ -166,7 +166,7 @@ Show a structured report by category:
 
 ### Step 8: Interactive Remediation
 
-For each non-healthy category, use `AskUserQuestion` to get approval:
+For each non-healthy category, use `AskUserQuestion` (Claude Code) or `ask` (omp) to get approval:
 
 **Close Candidates:**
 ```text

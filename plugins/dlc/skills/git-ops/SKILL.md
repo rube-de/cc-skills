@@ -151,7 +151,7 @@ Found {n} branch(es) to clean up:
   {branch-3}  (merged + gone, has_remote: yes)  → delete local + remote
 ```
 
-Use `AskUserQuestion` with three options:
+Use `AskUserQuestion` (Claude Code) or `ask` (omp) with three options:
 
 | Option | Behavior |
 |--------|----------|
