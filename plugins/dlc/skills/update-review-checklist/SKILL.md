@@ -214,7 +214,7 @@ After applying the rubric, mark a cluster as **ambiguous** when any of the follo
 For each ambiguous cluster:
 
 - **If `UNATTENDED == true`:** append `{theme, source_prs, reason: "ambiguous_clustering"}` to `PENDING_HUMAN` and **drop the cluster from the active set**. Pending-Human items are surfaced in Step 9, not in the PR.
-- **If `UNATTENDED == false`:** invoke `AskUserQuestion` once per ambiguous cluster with options shaped like:
+- **If `UNATTENDED == false`:** invoke `AskUserQuestion` (Claude Code) or `ask` (omp) once per ambiguous cluster with options shaped like:
 
   ```
   Cluster "<theme>" spans PRs #N, #M, #P. Members suggest <split/merge/keep>. Which?
@@ -238,7 +238,7 @@ A cluster is ambiguous against an existing entry when Q1/Q2/Q3 produce a mix of 
 For each ambiguous dedup match:
 
 - **If `UNATTENDED == true`:** append `{theme, source_prs, reason: "ambiguous_dedup_vs_existing:<existing-entry-title>"}` to `PENDING_HUMAN` and drop the cluster from the active set.
-- **If `UNATTENDED == false`:** invoke `AskUserQuestion`:
+- **If `UNATTENDED == false`:** invoke `AskUserQuestion` (Claude Code) or `ask` (omp):
 
   ```
   Cluster "<theme>" (PRs #N, #M) may overlap with existing entry "<E>". Propose anyway?

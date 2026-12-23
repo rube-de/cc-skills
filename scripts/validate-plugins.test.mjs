@@ -8,7 +8,7 @@ const SCRIPT = join(import.meta.dir, "validate-plugins.mjs");
 let root;
 afterEach(() => root && rmSync(root, { recursive: true, force: true }));
 
-// A one-plugin marketplace that passes every other check, with the given agent file.
+// A one-plugin marketplace, in both catalogs, that passes every other check, with the given agent file.
 function fixture(agentFrontmatter) {
   root = mkdtempSync(join(tmpdir(), "validate-plugins-"));
   mkdirSync(join(root, ".claude-plugin"));
@@ -30,6 +30,8 @@ function fixture(agentFrontmatter) {
       ],
     })
   );
+  mkdirSync(join(root, ".omp-plugin"));
+  writeFileSync(join(root, ".omp-plugin/marketplace.json"), JSON.stringify(readCatalog(root)));
   mkdirSync(join(root, "plugins/demo/agents"), { recursive: true });
   writeFileSync(join(root, "plugins/demo/agents/helper.md"), `---\n${agentFrontmatter}\n---\n\nYou help.\n`);
   return root;
@@ -37,12 +39,11 @@ function fixture(agentFrontmatter) {
 
 const readCatalog = (dir) => JSON.parse(readFileSync(join(dir, ".claude-plugin/marketplace.json"), "utf-8"));
 
-// The fixture plus an omp catalog, which starts as a copy of the Claude one.
+// The fixture with its omp catalog edited.
 function ompFixture(edit) {
   const dir = fixture(CLEAN);
   const catalog = readCatalog(dir);
   edit(catalog);
-  mkdirSync(join(dir, ".omp-plugin"));
   writeFileSync(join(dir, ".omp-plugin/marketplace.json"), JSON.stringify(catalog));
   return dir;
 }
@@ -61,6 +62,14 @@ describe("validate-plugins.mjs omp catalog check", () => {
     const { exitCode, stdout } = validate(ompFixture(() => {}));
     expect(stdout).toContain("✓ omp catalog matches the Claude catalog");
     expect(exitCode).toBe(0);
+  });
+
+  test("fails without an omp catalog, since omp would then offer every Claude plugin", () => {
+    const dir = fixture(CLEAN);
+    rmSync(join(dir, ".omp-plugin"), { recursive: true });
+    const { exitCode, stdout } = validate(dir);
+    expect(exitCode).toBe(1);
+    expect(stdout).toContain(".omp-plugin/marketplace.json is missing");
   });
 
   test("fails on a plugin the Claude catalog doesn't have", () => {

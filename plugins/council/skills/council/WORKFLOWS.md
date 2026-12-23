@@ -1,6 +1,6 @@
 # Council Workflow Details
 
-Agents are written with their Claude Code names. In omp, drop the prefix: `council:claude-deep-review` is `claude-deep-review`. See "Host Differences" in [SKILL.md](SKILL.md) for script paths and the other differences.
+Agents are written with their Claude Code names. In omp, drop the prefix: `council:claude-deep-review` is `claude-deep-review`. Also leave out `model=` and `timeout=`, and put the timeout in the prompt. This applies to every `Task(...)` below; see "Host Differences" in [SKILL.md](SKILL.md) for the details and script paths.
 
 ## Contents
 

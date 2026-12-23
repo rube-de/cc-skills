@@ -18,7 +18,7 @@ These apply to this file, [WORKFLOWS.md](WORKFLOWS.md) and [QUICK-REFERENCE.md](
 
 - **Script paths:** where `CLAUDE_PLUGIN_ROOT` still shows as an unexpanded placeholder, replace it with this plugin's absolute folder before running the command. That is two levels above this skill's folder, whose path is shown when the skill loads (`Base directory for this skill` in Claude Code, `[Skill file: …]` in omp).
 - **Agent names:** launch `council:<agent>` in Claude Code and the bare `<agent>` in omp, e.g. `council:glm-consultant` / `glm-consultant`. omp rejects the prefixed name as an unknown agent.
-- **Agent tool:** "Task" means Claude Code's Task tool or omp's `task` tool. In omp, leave out `model=` and `timeout=`: each agent runs on the model in its own file.
+- **Agent tool:** "Task" means Claude Code's Task tool or omp's `task` tool. In omp, leave out `model=` and `timeout=`: each agent runs on the model in its own file, and tasks have no deadline of their own. Put the timeout in the consultant's prompt instead: "Stop your CLI call after `$TIMEOUT` seconds and report a timeout", with the number filled in.
 - **Command names:** `/council` and `/council:review-plan` are `/skill:council` and `/skill:review-plan` in omp. `/council:config` is the same in both.
 
 ## Configuration & Pre-Flight Checks (MANDATORY)

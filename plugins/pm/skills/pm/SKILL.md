@@ -111,7 +111,7 @@ Options:
   - No, create the issue directly — I know what I want
 ```
 
-If the user chooses brainstorming, invoke `/pm:brainstorm` with the original request as arguments;
+If the user chooses brainstorming, invoke the `brainstorm` sub-skill (see Sub-Skills) with the original request as arguments;
 otherwise (user chose to proceed directly, or fewer than two signals present), continue with the
 Create Issue Workflow below.
 
@@ -156,7 +156,7 @@ Parse the first argument for `-quick`. If present, activate quick mode. Everythi
 
 #### Step 1: Classify Issue Type
 
-Use `AskUserQuestion` to determine the issue type:
+Use `AskUserQuestion` (Claude Code) or `ask` (omp), here and wherever this workflow names `AskUserQuestion`, to determine the issue type:
 
 ```text
 Question: "What type of work is this?"

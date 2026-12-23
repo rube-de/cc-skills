@@ -52,7 +52,7 @@ Parse the first argument:
 | `pr-check` | Invoke `dlc:pr-check` via `Skill` |
 | `pr-validity` | Invoke `dlc:pr-validity` via `Skill` |
 | `git-ops` | Invoke `dlc:git-ops` via `Skill` |
-| empty | Show overview and use `AskUserQuestion` to ask which check to run |
+| empty | Show overview and use `AskUserQuestion` (Claude Code) or `ask` (omp) to ask which check to run |
 
 If routing to a single sub-skill, invoke it as described under Sub-Skills and pass any remaining arguments.
 
@@ -86,4 +86,4 @@ Skip any sub-skill that fails to detect its prerequisites (e.g., skip `dlc:perf`
 
 ## No Arguments
 
-When invoked with no arguments, display this overview and use `AskUserQuestion` to ask which check to run.
+When invoked with no arguments, display this overview and use `AskUserQuestion` (Claude Code) or `ask` (omp) to ask which check to run.

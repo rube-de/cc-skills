@@ -254,7 +254,10 @@ if (agentErrors.length === 0) {
 // (docs/adrs/0002-omp-catalog-lists-supported-plugins.md).
 const ompCatalogFile = join(rootDir, ".omp-plugin/marketplace.json");
 
-if (existsSync(ompCatalogFile)) {
+if (!existsSync(ompCatalogFile)) {
+  console.log("  ✗ .omp-plugin/marketplace.json is missing; omp would offer every plugin in the Claude catalog");
+  hasErrors = true;
+} else {
   const ompCatalog = JSON.parse(readFileSync(ompCatalogFile, "utf-8"));
   const ompErrors = schemaErrors(ompCatalog);
 

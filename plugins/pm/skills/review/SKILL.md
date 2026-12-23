@@ -49,7 +49,7 @@ gh repo view --json nameWithOwner -q .nameWithOwner
 
 ### Step 3: Fetch Issue
 
-Require an issue number from the user's arguments. If none provided, use `AskUserQuestion` to ask for one.
+Require an issue number from the user's arguments. If none provided, use `AskUserQuestion` (Claude Code) or `ask` (omp) to ask for one.
 
 ```bash
 gh issue view ISSUE_NUMBER --json number,title,body,state,labels,assignees,milestone,createdAt,updatedAt,author,comments

@@ -204,7 +204,7 @@ Options:
   - Skip
 ```
 
-For "review each" options, iterate through issues one at a time with per-issue `AskUserQuestion`.
+For "review each" options, iterate through issues one at a time with per-issue `AskUserQuestion` (Claude Code) or `ask` (omp).
 
 ### Step 9: Execute Approved Actions
 

@@ -28,6 +28,18 @@ Give both names where they differ ("`council:glm-consultant` / `glm-consultant`"
 
 > Source: [Issue #304](https://github.com/rube-de/cc-skills/issues/304)
 
+### A skill can hand off to a plugin that omp doesn't have
+
+pm's `brainstorm` offered "Plan implementation (`/cdt:plan-task`)" on omp, where cdt isn't in the catalog. When a plugin joins the omp catalog, search its skills for other plugins' commands and say what omp should offer instead. Search for every question and handoff too: translating only the first one in a skill leaves the later steps on Claude Code's tool names.
+
+> Source: [PR #308 review](https://github.com/rube-de/cc-skills/pull/308)
+
+### omp's `task` has no deadline by default
+
+`task.maxRuntimeMs` is `0`, so dropping a Claude-style `timeout=` also drops the limit. Put the time limit in the agent's prompt.
+
+> Source: [PR #308 review](https://github.com/rube-de/cc-skills/pull/308)
+
 ### A `.claude-plugin/plugin.json` makes omp drop the agents' `model:`
 
 omp keeps `model:` on a plugin's agents when the plugin has no manifest or an `.omp-plugin/plugin.json`. With only a `.claude-plugin/plugin.json` it drops the field, and every agent runs on the session's model. council has no manifest; keep it that way unless you also check this.

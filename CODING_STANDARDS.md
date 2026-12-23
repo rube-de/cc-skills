@@ -18,7 +18,7 @@ Rules every review of this repo applies. Each one is a judgement call no automat
 
 - **Every bash block is self-contained.** Each tool call is a fresh shell, so a block defines every variable it uses; a guard variable expands as `"${VAR:?}"` so an unset one stops the command instead of disabling the guard. [skills-and-workflows](docs/learnings/skills-and-workflows.md), [council](docs/learnings/council.md)
 - **Text posted to GitHub goes through a file** (`Write` tool, then `--body-file` / `-F body=@file`), never a heredoc or an interpolated string. [common-pitfalls](docs/learnings/common-pitfalls.md)
-- **Bundled scripts are referenced with `${CLAUDE_PLUGIN_ROOT}/…`** from a SKILL.md body. A plugin in the omp catalog also says what to do when it isn't expanded. [shell-code](docs/learnings/shell-code.md), [omp](docs/learnings/omp.md)
+- **Bundled scripts are referenced with `${CLAUDE_PLUGIN_ROOT}/…`** from a SKILL.md body. A plugin in the omp catalog also says what to do when it isn't expanded; a skill of any other plugin may use `${CLAUDE_SKILL_DIR}`. [shell-code](docs/learnings/shell-code.md), [omp](docs/learnings/omp.md)
 - **Detect before act:** a state-changing command runs only after a check shows it's needed. [skills-and-workflows](docs/learnings/skills-and-workflows.md)
 
 ## External CLIs and security claims

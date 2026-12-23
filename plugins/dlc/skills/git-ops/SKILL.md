@@ -161,7 +161,7 @@ Use `AskUserQuestion` (Claude Code) or `ask` (omp) with three options:
 
 If the user selects **Skip**, print "Cleanup skipped." and jump to Step 6.
 
-If the user selects **Let me pick**, iterate through each candidate and use `AskUserQuestion` to confirm deletion individually. Collect the confirmed subset.
+If the user selects **Let me pick**, iterate through each candidate and use `AskUserQuestion` (Claude Code) or `ask` (omp) to confirm deletion individually. Collect the confirmed subset.
 
 ## Step 5: Execute Cleanup
 

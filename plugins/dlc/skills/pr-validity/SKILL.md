@@ -44,7 +44,7 @@ Extract `.body` from `PR_JSON` and evaluate against a minimal structure rubric:
 
 For the required `file` field, use `PR#<number>` (same convention as spec-quality PR-level findings).
 
-**Large PR gate**: If the PR has 500+ additions, use `AskUserQuestion` before proceeding:
+**Large PR gate**: If the PR has 500+ additions, use `AskUserQuestion` (Claude Code) or `ask` (omp) before proceeding:
 
 - Present the addition count and file count (use `changedFiles` for the accurate total — `.files | length` caps at 100)
 - Options: "Analyze everything" / "Only new files" / "Abort"
@@ -229,7 +229,7 @@ Classification findings from this step use `type: redundancy`.
 
 If the threshold is not met, skip issue creation and proceed to Step 7.
 
-If the threshold is met, use `AskUserQuestion`:
+If the threshold is met, use `AskUserQuestion` (Claude Code) or `ask` (omp):
 
 - Present the finding counts by severity
 - Options: "Yes, create issue" / "No, skip" / "Show details first"

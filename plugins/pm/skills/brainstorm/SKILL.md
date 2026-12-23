@@ -151,7 +151,7 @@ comparison diagram. This is especially valuable for:
 Do NOT generate visuals for trivial choices or when the text description is sufficient. Ask the user
 first: "Would a visual comparison of these approaches help?"
 
-Use `AskUserQuestion` to let the user pick:
+Use `AskUserQuestion` (Claude Code) or `ask` (omp) to let the user pick:
 
 ```text
 Question: "Which approach do you prefer?"
@@ -349,7 +349,10 @@ designed to feed into two downstream workflows:
 **Path C: Both**
 > Create issues first (`/pm`), then plan implementation for the top-priority issue (`/cdt`).
 
-Use `AskUserQuestion` to let the user choose:
+**In omp**, `cdt` isn't available, so offer only **Create issues** and **Done for now**. There is no
+`Skill` tool either: for **Create issues**, read `skill://pm` and follow it.
+
+Use `AskUserQuestion` (Claude Code) or `ask` (omp) to let the user choose:
 
 ```text
 Question: "Spec approved. What's next?"
@@ -360,11 +363,11 @@ Options:
   - Done for now — I'll come back to this later
 ```
 
-If `AskUserQuestion` returns an empty answer, re-ask — do not assume a default. The user must
+If the question returns an empty answer, re-ask — do not assume a default. The user must
 explicitly choose.
 
 **Act on the user's choice immediately. When the table tells you to invoke `pm:pm`
-(Create issues, Both), call the `Skill` tool directly — do not ask the user to re-type `/pm`.
+(Create issues, Both), call the `Skill` tool (in omp, read `skill://pm`) directly — do not ask the user to re-type `/pm`.
 When the table tells you to tell the user a `/cdt:plan-task` command (Plan implementation, and
 the Both follow-up), print the exact command with the concrete spec filepath written in Step 5
 substituted for `<spec-path>` — never echo the placeholder verbatim.**

@@ -132,7 +132,7 @@ For each recommendation, show a brief rationale:
 
 ### Step 6: Interactive Selection
 
-Use `AskUserQuestion` to let the user choose:
+Use `AskUserQuestion` (Claude Code) or `ask` (omp) to let the user choose:
 
 ```text
 Question: "Which issue do you want to work on?"
