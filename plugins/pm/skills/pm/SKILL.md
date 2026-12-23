@@ -32,15 +32,19 @@ GitHub issue lifecycle: **brainstorm**, **create**, **triage**, **audit**, and *
 
 ## Sub-Skills
 
-| Skill | Command | Description |
-|-------|---------|-------------|
-| Create | `/pm` or `/pm -quick <desc>` | Create structured issues optimized for agent execution |
-| Brainstorm | `/pm:brainstorm` | Explore problem space and design approaches before creating issues |
-| Next | `/pm:next` | Triage open issues — recommend what to work on next |
-| Update | `/pm:update` | Audit open issues — find stale, orphaned, and drift |
-| Review | `/pm:review ISSUE_NUMBER` | Deep-validate a single issue against the codebase |
+| Skill | Claude Code | omp | Description |
+|-------|-------------|-----|-------------|
+| Create | `/pm` or `/pm -quick <desc>` | `/skill:pm` | Create structured issues optimized for agent execution |
+| Brainstorm | `/pm:brainstorm` | `/skill:brainstorm` | Explore problem space and design approaches before creating issues |
+| Next | `/pm:next` | `/skill:next` | Triage open issues — recommend what to work on next |
+| Update | `/pm:update` | `/skill:update` | Audit open issues — find stale, orphaned, and drift |
+| Review | `/pm:review ISSUE_NUMBER` | `/skill:review ISSUE_NUMBER` | Deep-validate a single issue against the codebase |
+
+To invoke a sub-skill: call the `Skill` tool with its Claude Code name (`pm:next`), or in omp, which has no `Skill` tool, read `skill://next` and follow it.
 
 ## Usage
+
+In omp, write `/skill:pm` for `/pm` and `/skill:<name>` for `/pm:<name>`.
 
 ```text
 /pm                       → Create a new issue (interactive flow)
@@ -68,7 +72,7 @@ Parse the first argument:
 | `-quick [desc]` | Create Issue Workflow (quick mode) below |
 | anything else / empty | Create Issue Workflow below |
 
-If routed to a sub-skill, invoke it with `Skill` and pass remaining arguments. If the first
+If routed to a sub-skill, invoke it as described under Sub-Skills and pass remaining arguments. If the first
 argument is `-quick`, skip the Ambiguity Check and go directly to the Create Issue Workflow
 (quick mode is an explicit signal that the user wants fast issue creation, not brainstorming).
 Otherwise, continue with the Ambiguity Check below.
@@ -103,7 +107,7 @@ If **two or more** signals are present, suggest brainstorming before issue creat
 Question: "This sounds like it could benefit from brainstorming before creating issues —
 there are multiple approaches and the scope isn't fully defined yet. Want to explore first?"
 Options:
-  - Yes, brainstorm first (/pm:brainstorm) — explore approaches and produce a spec
+  - Yes, brainstorm first — explore approaches and produce a spec
   - No, create the issue directly — I know what I want
 ```
 

@@ -69,7 +69,7 @@ that an agent executes in the wrong direction is significant.
 
 ## Arguments
 
-If the user provides arguments (e.g., `/pm:brainstorm caching layer for API`), treat the entire
+If the user provides arguments (e.g., `/pm:brainstorm caching layer for API`, or `/skill:brainstorm …` in omp), treat the entire
 argument string as the **initial topic**. Use it to focus Step 1 context gathering and to skip
 obvious clarifications in Step 2. If no arguments are provided, start with an open-ended discovery
 in Step 2.

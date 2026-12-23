@@ -49,7 +49,7 @@ Assign a confidence level:
   - Options: "Implement as suggested" / "Skip this comment" / "Implement with modification"
   - If "Implement with modification" is chosen, ask for guidance before proceeding.
 
-- **Unattended runs** (`UNATTENDED=true`): Skip `AskUserQuestion` entirely. Classify the item as **Pending-Human**. Post no outgoing reply. Do NOT default to "Skip this comment" — that path produces an `Acknowledged — deferred (out of scope for this PR)` reply, which is an implicit decision the user never made. Pending-Human items enter the Step 6 `Pending-Human:` summary line and halt the caller. Babysit fires `PushNotification` and self-cancels the cron; an attended `/dlc:pr-check` rerun surfaces the same items through the menu for explicit user triage.
+- **Unattended runs** (`UNATTENDED=true`): Skip `AskUserQuestion` entirely. Classify the item as **Pending-Human**. Post no outgoing reply. Do NOT default to "Skip this comment" — that path produces an `Acknowledged — deferred (out of scope for this PR)` reply, which is an implicit decision the user never made. Pending-Human items enter the Step 6 `Pending-Human:` summary line and halt the caller. Babysit fires `PushNotification` and self-cancels the cron; an attended `/dlc:pr-check` (Claude Code) / `/skill:pr-check` (omp) rerun surfaces the same items through the menu for explicit user triage.
 
 > Why the split: `AskUserQuestion` has no user surface in an unattended `/loop`. Calling it there produces empty answers, which historically fell through to implicit "skip" — an `Acknowledged` reply the user never authorized. Pending-Human is the honest halt signal: the bot stops, the user gets a push, and the decision happens in attended mode.
 

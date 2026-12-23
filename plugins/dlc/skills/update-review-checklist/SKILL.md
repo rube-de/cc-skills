@@ -14,9 +14,9 @@ allowed-tools: [Bash, Read, Write, Edit, AskUserQuestion, PushNotification]
 
 Cluster recurring reviewer themes across recent merged PRs and open a PR that proposes new entries for the target repo's `docs/code-review-checklist.md`. The skill never auto-merges — every proposal is human-reviewed.
 
-**Standalone:** `/dlc:update-review-checklist [<owner>/<repo>] [--lookback 30d] [--threshold 2] [--dry-run] [--unattended]`
+**Standalone:** `/dlc:update-review-checklist [<owner>/<repo>] [--lookback 30d] [--threshold 2] [--dry-run] [--unattended]` (in omp, `/skill:update-review-checklist …`)
 
-**Scheduled (recommended monthly cadence):**
+**Scheduled (recommended monthly cadence, Claude Code only):**
 ```text
 /schedule '0 0 1 * *' /dlc:update-review-checklist <owner>/<repo>
 ```
@@ -29,7 +29,7 @@ The recurring nature is the entire signal. A one-off finding is noise; a finding
 
 ## Notification Rules
 
-`PushNotification` fires only for **terminal states that benefit the user knowing about**:
+`PushNotification` (Claude Code only; in omp, print the same line instead) fires only for **terminal states that benefit the user knowing about**:
 
 - `pr_opened` — a checklist update PR was opened (include the PR URL)
 - `pending_human` — under `--unattended`, clusters that need a human call were skipped
@@ -80,7 +80,7 @@ fi
 
 if ! gh_err=$(gh api "repos/$REPO/contents/docs/code-review-checklist.md" --silent 2>&1 >/dev/null); then
   if printf '%s\n' "$gh_err" | grep -q "HTTP 404"; then
-    echo "$REPO has no docs/code-review-checklist.md — create one first, then re-run /dlc:update-review-checklist. See issue cc-skills#216 for the shape."
+    echo "$REPO has no docs/code-review-checklist.md — create one first, then re-run this skill. See issue cc-skills#216 for the shape."
     exit 0
   fi
   # Real failure — auth, rate limit, network. Surface the message and notify.
@@ -116,11 +116,11 @@ This rule applies in both attended and unattended modes. Dry-run is the one exce
 
 Run the helper script that lists merged PRs in window, fetches review-thread + review-body + issue-comment data per PR, applies the resolved-by-commit heuristic, and detects severity labels:
 
-The skill's bash block references the helper script via `${CLAUDE_SKILL_DIR}/../../scripts/fetch-merged-pr-comments.sh` so it resolves deterministically regardless of execution cwd.
+The script lives in the plugin's `scripts/` directory. If `CLAUDE_PLUGIN_ROOT` still shows as an unexpanded placeholder below, replace it with this plugin's absolute folder first: two levels above this skill's folder, whose path is shown when the skill loads (`Base directory for this skill` in Claude Code, `[Skill file: …]` in omp).
 
 ```bash
 FETCH_ERR="$(mktemp "${TMPDIR:-/tmp}/update-review-checklist-fetch-err.XXXXXX")"
-PR_DATA=$(sh "${CLAUDE_SKILL_DIR}/../../scripts/fetch-merged-pr-comments.sh" "$REPO" --lookback "$LOOKBACK" 2>"$FETCH_ERR") || {
+PR_DATA=$(sh "${CLAUDE_PLUGIN_ROOT}/scripts/fetch-merged-pr-comments.sh" "$REPO" --lookback "$LOOKBACK" 2>"$FETCH_ERR") || {
   err_msg=$(jq -r '.error // .' "$FETCH_ERR" 2>/dev/null || cat "$FETCH_ERR")
   rm -f "$FETCH_ERR"
   echo "fetch-merged-pr-comments.sh failed: $err_msg" >&2

@@ -77,7 +77,7 @@ If implementation fails (file no longer exists, conflict, tool error), reclassif
 Implementable Fix items that are not auto-implementable — multiple substantially different approaches with no clear winner, behavior-changing or risky changes, or non-obvious trade-offs — split by mode:
 
 - **Attended runs** (`UNATTENDED` unset or false): route to `AskUserQuestion` in the menu below.
-- **Unattended runs** (`UNATTENDED=true`): classify as **Pending-Human**. Skip `AskUserQuestion`. Post no outgoing reply. Do NOT assign Discussion-Deferred — that path is attended-only and requires an explicit "Defer to author" click. Pending-Human items enter the Step 6 `Pending-Human:` summary line and halt the caller. Babysit fires `PushNotification` and self-cancels the cron; an attended `/dlc:pr-check` rerun surfaces the same items through the menu for explicit user triage.
+- **Unattended runs** (`UNATTENDED=true`): classify as **Pending-Human**. Skip `AskUserQuestion`. Post no outgoing reply. Do NOT assign Discussion-Deferred — that path is attended-only and requires an explicit "Defer to author" click. Pending-Human items enter the Step 6 `Pending-Human:` summary line and halt the caller. Babysit fires `PushNotification` and self-cancels the cron; an attended `/dlc:pr-check` (Claude Code) / `/skill:pr-check` (omp) rerun surfaces the same items through the menu for explicit user triage.
 
 The same split applies to medium/low-confidence **Clarification Answer** items that don't meet the auto-reply criteria below, and to **Design Decision** / **Out-of-PR-Scope** items — these always require human judgment, so attended routes to the menu and unattended routes to Pending-Human.
 

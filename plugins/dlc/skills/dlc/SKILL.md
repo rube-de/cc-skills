@@ -15,17 +15,21 @@ Automated quality gates for the development life cycle. Each sub-skill detects y
 
 ## Sub-Skills
 
-| Skill | Command | Description |
-|-------|---------|-------------|
-| Security | `/dlc:security` | Dependency audits, SAST scanning, secret detection |
-| Quality | `/dlc:quality` | Linting, complexity analysis, duplication, dead code |
-| Performance | `/dlc:perf` | Bundle analysis, profiling, algorithmic complexity review |
-| Testing | `/dlc:test` | Test execution, coverage measurement, gap analysis |
-| PR Review | `/dlc:pr-check` | Fetch PR comments, implement fixes, reply inline |
-| PR Validity | `/dlc:pr-validity` | Detect duplicate/redundant code in PR changes |
-| Git Ops | `/dlc:git-ops` | Branch cleanup, remote pruning, repo state verification |
+| Skill | Claude Code | omp | Description |
+|-------|-------------|-----|-------------|
+| Security | `/dlc:security` | `/skill:security` | Dependency audits, SAST scanning, secret detection |
+| Quality | `/dlc:quality` | `/skill:quality` | Linting, complexity analysis, duplication, dead code |
+| Performance | `/dlc:perf` | `/skill:perf` | Bundle analysis, profiling, algorithmic complexity review |
+| Testing | `/dlc:test` | `/skill:test` | Test execution, coverage measurement, gap analysis |
+| PR Review | `/dlc:pr-check` | `/skill:pr-check` | Fetch PR comments, implement fixes, reply inline |
+| PR Validity | `/dlc:pr-validity` | `/skill:pr-validity` | Detect duplicate/redundant code in PR changes |
+| Git Ops | `/dlc:git-ops` | `/skill:git-ops` | Branch cleanup, remote pruning, repo state verification |
+
+To invoke a sub-skill: call the `Skill` tool with its Claude Code name (`dlc:security`), or in omp, which has no `Skill` tool, read `skill://security` and follow it.
 
 ## Usage
+
+In omp, write `/skill:dlc` for `/dlc` and `/skill:<name>` for `/dlc:<name>`.
 
 ```text
 /dlc                  → Show this overview
@@ -50,11 +54,11 @@ Parse the first argument:
 | `git-ops` | Invoke `dlc:git-ops` via `Skill` |
 | empty | Show overview and use `AskUserQuestion` to ask which check to run |
 
-If routing to a single sub-skill, invoke it with `Skill` and pass any remaining arguments.
+If routing to a single sub-skill, invoke it as described under Sub-Skills and pass any remaining arguments.
 
 ## `--all` Mode
 
-When invoked with `--all`, invoke each sub-skill via `Skill` in order:
+When invoked with `--all`, invoke each sub-skill in order:
 
 1. `dlc:security`
 2. `dlc:quality`

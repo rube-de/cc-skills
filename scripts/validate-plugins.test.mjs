@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 
@@ -35,6 +35,18 @@ function fixture(agentFrontmatter) {
   return root;
 }
 
+const readCatalog = (dir) => JSON.parse(readFileSync(join(dir, ".claude-plugin/marketplace.json"), "utf-8"));
+
+// The fixture plus an omp catalog, which starts as a copy of the Claude one.
+function ompFixture(edit) {
+  const dir = fixture(CLEAN);
+  const catalog = readCatalog(dir);
+  edit(catalog);
+  mkdirSync(join(dir, ".omp-plugin"));
+  writeFileSync(join(dir, ".omp-plugin/marketplace.json"), JSON.stringify(catalog));
+  return dir;
+}
+
 function run(...args) {
   const proc = Bun.spawnSync([process.execPath, SCRIPT, ...args]);
   return { exitCode: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
@@ -43,6 +55,47 @@ function run(...args) {
 const validate = (dir) => run("--root", dir);
 
 const CLEAN = `name: helper\ndescription: "Helps."\ntools: Read`;
+
+describe("validate-plugins.mjs omp catalog check", () => {
+  test("passes when every omp entry matches the Claude catalog", () => {
+    const { exitCode, stdout } = validate(ompFixture(() => {}));
+    expect(stdout).toContain("✓ omp catalog matches the Claude catalog");
+    expect(exitCode).toBe(0);
+  });
+
+  test("fails on a plugin the Claude catalog doesn't have", () => {
+    const { exitCode, stdout } = validate(ompFixture((c) => (c.plugins[0].name = "other")));
+    expect(exitCode).toBe(1);
+    expect(stdout).toContain("other: not in .claude-plugin/marketplace.json");
+  });
+
+  for (const [field, value] of [
+    ["version", "1.0.1"],
+    ["description", "A different description"],
+    ["source", "./plugins/elsewhere"],
+    ["category", "quality"],
+    ["author", { name: "someone else" }],
+    ["keywords", ["extra"]],
+  ]) {
+    test(`fails when ${field} differs, naming the plugin and field`, () => {
+      const { exitCode, stdout } = validate(ompFixture((c) => (c.plugins[0][field] = value)));
+      expect(exitCode).toBe(1);
+      expect(stdout).toContain(`demo: "${field}" differs`);
+    });
+  }
+
+  test("fails when the marketplace name differs, since users install <plugin>@<name>", () => {
+    const { exitCode, stdout } = validate(ompFixture((c) => (c.name = "renamed")));
+    expect(exitCode).toBe(1);
+    expect(stdout).toContain('marketplace "name" differs');
+  });
+
+  test("fails when the omp catalog breaks the schema", () => {
+    const { exitCode, stdout } = validate(ompFixture((c) => delete c.owner));
+    expect(exitCode).toBe(1);
+    expect(stdout).toContain("must have required property 'owner'");
+  });
+});
 
 describe("validate-plugins.mjs agent frontmatter check", () => {
   test("passes a clean plugin agent", () => {

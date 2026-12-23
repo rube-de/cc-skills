@@ -249,4 +249,4 @@ After all actions complete, print a final summary:
 Total: 10 actions taken across 10 issues.
 ```
 
-Suggest: "Run `/pm:next` to see what to work on now that the backlog is cleaned up."
+Suggest: "Run `/pm:next` (Claude Code) or `/skill:next` (omp) to see what to work on now that the backlog is cleaned up."

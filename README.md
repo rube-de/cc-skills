@@ -1,27 +1,27 @@
 # CC Skills
 
-A monorepo of [Claude Code](https://docs.anthropic.com/en/docs/claude-code) plugins and [agent skills](https://agentskills.io).
+A monorepo of [Claude Code](https://docs.anthropic.com/en/docs/claude-code) plugins and [agent skills](https://agentskills.io). Some of them also run on [omp](https://github.com/can1357/oh-my-pi).
 
 [![Plugins](https://img.shields.io/badge/plugins-11-green.svg)](#plugins)
 [![License](https://img.shields.io/badge/license-MIT-yellow.svg)](./LICENSE)
 
 ## Plugins
 
-| Plugin | Category | Install | Description |
-|--------|----------|---------|-------------|
-| [council](./plugins/council/) | Code Review | Plugin or Skill | Orchestrate Gemini 4 Neon, Codex, GLM-5.3, and Kimi K3 for consensus-driven reviews |
-| [cdt](./plugins/cdt/) | Development | Plugin only | Multi-agent dev team with five modes: plan, dev, full, auto, and bugfix via Agent Teams |
-| [pm](./plugins/pm/) | Productivity | Plugin or Skill | GitHub issue lifecycle: create, triage, and audit issues for LLM agent teams |
-| [plugin-dev](./plugins/plugin-dev/) | Development | Plugin or Skill | Scaffold plugins, validate SKILL.md frontmatter, audit hooks |
-| [temporal](./plugins/temporal/) | Development | Plugin or Skill | Temporal durable execution: CLI, SDK patterns, workflow orchestration |
-| [doppler](./plugins/doppler/) | DevOps | Plugin or Skill | Doppler secrets management: CLI, secrets injection, CI/CD integrations |
-| [oasis-dev](./plugins/oasis-dev/) | Development | Plugin or Skill | Oasis Network: Sapphire confidential EVM, ROFL apps, CLI, SDK patterns |
-| [ci-review](./plugins/ci-review/) | Code Review | Plugin or Skill | CI-optimized multi-agent code review with confidence scoring and atomic GitHub PR review posting |
-| [jules-review](./plugins/jules-review/) | Code Review | Plugin or Skill | Review Jules AI agent PRs using council with smart quick/full mode |
-| [dlc](./plugins/dlc/) | Quality | Plugin or Skill | Dev Life Cycle quality gates: security scans, code quality, performance analysis, test coverage, and PR review compliance |
-| [feature-discovery](./plugins/feature-discovery/) | Productivity | Plugin only | Multi-agent roadmap discovery: map the product, research competitors, ideate across value lenses, then rank and spec a validated roadmap (requires the Workflow tool) |
-| [mods-toolbox](./plugins/mods-toolbox/) | Productivity | Plugin only | Function-hook mods: Clean View, a calm view for non-technical users that hides tool calls, diffs and command output behind a progress checklist above the prompt, the Agent Dock, which splits each request across a chosen team of parallel helpers shown as live cards, and the Status Line Dock, which builds the status line from blocks with a live preview, with one Toolbox popup for their settings and Claude's model and effort (Claude Code 2.1.291+) |
-| [jev-guard](./plugins/jev-guard/) | DevOps | Plugin only | Checks Claude's tool calls before they run: hard rules in code for secret files, `rm -rf ~` and force-pushes to main, then TypeSafe's Jev model for the calls that need judgment (plain reads and project edits skip it). Starts in shadow mode (needs a TypeSafe API key) |
+| Plugin | Category | Install | omp | Description |
+|--------|----------|---------|-----|-------------|
+| [council](./plugins/council/) | Code Review | Plugin or Skill | [With gaps](#omp-support) | Orchestrate Gemini 4 Neon, Codex, GLM-5.3, and Kimi K3 for consensus-driven reviews |
+| [cdt](./plugins/cdt/) | Development | Plugin only | No | Multi-agent dev team with five modes: plan, dev, full, auto, and bugfix via Agent Teams |
+| [pm](./plugins/pm/) | Productivity | Plugin or Skill | Yes | GitHub issue lifecycle: create, triage, and audit issues for LLM agent teams |
+| [plugin-dev](./plugins/plugin-dev/) | Development | Plugin or Skill | No | Scaffold plugins, validate SKILL.md frontmatter, audit hooks |
+| [temporal](./plugins/temporal/) | Development | Plugin or Skill | Yes | Temporal durable execution: CLI, SDK patterns, workflow orchestration |
+| [doppler](./plugins/doppler/) | DevOps | Plugin or Skill | Yes | Doppler secrets management: CLI, secrets injection, CI/CD integrations |
+| [oasis-dev](./plugins/oasis-dev/) | Development | Plugin or Skill | Yes | Oasis Network: Sapphire confidential EVM, ROFL apps, CLI, SDK patterns |
+| [ci-review](./plugins/ci-review/) | Code Review | Plugin or Skill | No | CI-optimized multi-agent code review with confidence scoring and atomic GitHub PR review posting |
+| [jules-review](./plugins/jules-review/) | Code Review | Plugin or Skill | [With gaps](#omp-support) | Review Jules AI agent PRs using council with smart quick/full mode |
+| [dlc](./plugins/dlc/) | Quality | Plugin or Skill | [With gaps](#omp-support) | Dev Life Cycle quality gates: security scans, code quality, performance analysis, test coverage, and PR review compliance |
+| [feature-discovery](./plugins/feature-discovery/) | Productivity | Plugin only | No | Multi-agent roadmap discovery: map the product, research competitors, ideate across value lenses, then rank and spec a validated roadmap (requires the Workflow tool) |
+| [mods-toolbox](./plugins/mods-toolbox/) | Productivity | Plugin only | No | Function-hook mods: Clean View, a calm view for non-technical users that hides tool calls, diffs and command output behind a progress checklist above the prompt, the Agent Dock, which splits each request across a chosen team of parallel helpers shown as live cards, and the Status Line Dock, which builds the status line from blocks with a live preview, with one Toolbox popup for their settings and Claude's model and effort (Claude Code 2.1.291+) |
+| [jev-guard](./plugins/jev-guard/) | DevOps | Plugin only | No | Checks Claude's tool calls before they run: hard rules in code for secret files, `rm -rf ~` and force-pushes to main, then TypeSafe's Jev model for the calls that need judgment (plain reads and project edits skip it). Starts in shadow mode (needs a TypeSafe API key) |
 
 > **Plugin vs Skill**: Plugins use the full Claude Code plugin system (hooks, agents, commands, scripts). Skills install only SKILL.md definitions via [skills.sh](https://skills.sh). Plugins that rely on hooks, commands, or agent definitions need plugin install. See each plugin's README for details.
 
@@ -80,6 +80,25 @@ claude
 For cloud agents or shared teams, use `--scope project` instead — see [Installation Scopes](#installation-scopes).
 
 </details>
+
+### omp
+
+```bash
+omp plugin marketplace add rube-de/cc-skills
+omp plugin install council@rube-cc-skills
+```
+
+Then run `/reload-plugins` or start a new session. omp lists only the plugins that support it.
+
+Skills are called `/skill:<name>` in omp: `/council` is `/skill:council`, and `/dlc:pr-check` is `/skill:pr-check`. Commands keep their name, such as `/council:config`.
+
+#### omp support
+
+| Plugin | What's different on omp |
+|--------|-------------------------|
+| council | No check for missing CLIs when a session starts; a review still checks. A review runs in your session instead of a separate subagent. With the default `native` backend, Claude subagents use the model in their own file, so `/council:config subagent model` has no effect. An agent of your own with the same name, such as `codex-consultant`, replaces council's |
+| dlc | `babysit` doesn't work: it needs Claude Code's scheduled tasks and `/loop`. `update-review-checklist` can't be scheduled and sends no push notification |
+| jules-review | Same as council, which it uses for the review |
 
 ### Skills via npx (Not Recommended)
 
@@ -169,6 +188,8 @@ This creates a `.claude/plugins/` directory in your project root. Any agent or d
 cc-skills/
 ├── .claude-plugin/
 │   └── marketplace.json     ← Plugin registry (SSoT)
+├── .omp-plugin/
+│   └── marketplace.json     ← The plugins that support omp
 ├── plugin.json              ← Root metadata
 ├── plugins/
 │   ├── council/             # AI council code reviews
@@ -219,6 +240,7 @@ cc-skills/
 ├── scripts/
 │   ├── validate-plugins.mjs # Plugin validation (bun scripts/validate-plugins.mjs)
 │   ├── agent-frontmatter.mjs # Plugin agent frontmatter check used by the validator
+│   ├── check-omp-install.mjs # Installs the omp catalog into a throwaway HOME and checks discovery
 │   └── *.test.mjs           # bun test ./scripts
 ├── CLAUDE.md                # Claude Code context
 └── LICENSE                  # MIT

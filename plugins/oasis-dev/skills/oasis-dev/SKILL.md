@@ -136,7 +136,7 @@ These commands sign or broadcast on-chain transactions, move or destroy funds, e
 Before running any of them:
 
 1. State the exact target and scope: `--network` (mainnet or testnet), `--paratime`, `--account`, recipient or validator address, and amount with its denomination (9 decimals on consensus, 18 on Sapphire/Emerald).
-2. Get explicit confirmation from the user for that exact command via `AskUserQuestion` (options: **Run** / **Cancel**). On Cancel, or if no answer can be obtained, don't run it.
+2. Get explicit confirmation from the user for that exact command via `AskUserQuestion` (Claude Code) or `ask` (omp) (options: **Run** / **Cancel**). On Cancel, or if no answer can be obtained, don't run it.
 3. `-y` answers yes to every yes/no prompt and accepts the proposed default for other prompts, including signing and broadcast confirmations and the `oasis wallet remove` confirmation (see [references/CLI.md](references/CLI.md) Common Flags). Add it only after the user has confirmed the exact command; never add it on the user's behalf.
 
 ## Key Concepts

@@ -1,5 +1,7 @@
 # Council Workflow Details
 
+Agents are written with their Claude Code names. In omp, drop the prefix: `council:claude-deep-review` is `claude-deep-review`. See "Host Differences" in [SKILL.md](SKILL.md) for script paths and the other differences.
+
 ## Contents
 
 - Pre-Flight Checklist (All Workflows)
@@ -28,7 +30,7 @@ Before ANY workflow, execute:
 ```bash
 #!/bin/bash
 # Pre-flight checks: resolve config and verify CLIs for enabled consultants
-CONFIG_SCRIPT="${CLAUDE_SKILL_DIR}/../../scripts/council-config.sh"
+CONFIG_SCRIPT="${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh"
 if [ -x "$CONFIG_SCRIPT" ] && (command -v jq >/dev/null 2>&1 || command -v jaq >/dev/null 2>&1); then
   if ! "$CONFIG_SCRIPT" exists; then
     echo "Notice: Council running with defaults. Run /council:config to customize active consultants."
@@ -45,7 +47,7 @@ else
   SUBAGENT_BACKEND="native"
   DEEP_MODEL="opus"
   TIMEOUT="300"
-  if [ -d "${CLAUDE_SKILL_DIR}/../../agents" ]; then
+  if [ -d "${CLAUDE_PLUGIN_ROOT}/agents" ]; then
     ENABLED_SUBAGENTS="claude-deep-review claude-codebase-context review-scorer"
   else
     ENABLED_SUBAGENTS=""
@@ -385,7 +387,7 @@ Then run the **Secret Scanning Gate** from SKILL.md (Configuration & Pre-Flight 
 
 1. **Resolve Quick Consultant and Launch Both in Parallel**
 
-   Run `"${CLAUDE_SKILL_DIR}/../../scripts/council-config.sh" get-quick`. This resolves `settings.quick_consultant` against enabled consultants and installed CLIs. An explicit unavailable or disabled choice falls back to `auto`, which uses `gemini` → `codex` → `glm` → `kimi`.
+   Run `"${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" get-quick`. This resolves `settings.quick_consultant` against enabled consultants and installed CLIs. An explicit unavailable or disabled choice falls back to `auto`, which uses `gemini` → `codex` → `glm` → `kimi`.
 
    Quick mode runs up to 2 enabled agents:
    - **External Slot**:

@@ -22,7 +22,7 @@ See [docs/PLUGIN-AUTHORING.md](./docs/PLUGIN-AUTHORING.md) for the full authorin
 - Run `bun install` to install dependencies
 - Check the `name` field in `package.json` to confirm the correct package identity — skip the top-level one when looking at plugins
 - Plugin directories live under `plugins/` — each is self-contained
-- Refer to `.claude-plugin/marketplace.json` as the single source of truth for all plugin metadata
+- Refer to `.claude-plugin/marketplace.json` as the single source of truth for all plugin metadata; `.omp-plugin/marketplace.json` repeats the entries of the plugins that support omp
 
 ## Git Workflow
 
