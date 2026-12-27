@@ -143,12 +143,12 @@ When invoked without subcommands (or during first-run setup):
    - **Kimi K3**: omp CLI + Kimi Code account / `KIMI_API_KEY`
 
 4. **Ask User for Consultant Selection**:
-   Prompt user with `AskUserQuestion`:
+   Prompt user with `AskUserQuestion` (Claude Code) or `ask` (omp):
    - "Which external consultants do you want to enable for Council reviews?"
    - Multi-select options showing detected recommendation (e.g. `Gemini 4 Neon (Recommended: Active)`, `Codex (Recommended: Active)`, `GLM-5.3`, `Kimi K3`).
 
 5. **Ask Preferred Quick Mode Consultant**:
-   Prompt user with `AskUserQuestion`:
+   Prompt user with `AskUserQuestion` (Claude Code) or `ask` (omp):
    - "Which consultant should be used for quick triage reviews (/council quick)?"
    - Options: `auto (Recommended: First enabled)`, `gemini`, `codex`, `glm`, `kimi`
 
