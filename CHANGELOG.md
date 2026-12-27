@@ -1,3 +1,10 @@
+# [2.24.0](https://github.com/rube-de/cc-skills/compare/v2.23.2...v2.24.0) (2026-12-27)
+
+
+### Features
+
+* support installing seven plugins on omp ([#308](https://github.com/rube-de/cc-skills/issues/308)) ([8e33642](https://github.com/rube-de/cc-skills/commit/8e33642297e2c5ac6eb43878310f84edbab56eb8)), closes [#304](https://github.com/rube-de/cc-skills/issues/304) [#304](https://github.com/rube-de/cc-skills/issues/304) [#304](https://github.com/rube-de/cc-skills/issues/304) [#304](https://github.com/rube-de/cc-skills/issues/304)
+
 ## [2.23.2](https://github.com/rube-de/cc-skills/compare/v2.23.1...v2.23.2) (2026-12-02)
 
 
