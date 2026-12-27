@@ -1,3 +1,10 @@
+## [2.24.2](https://github.com/rube-de/cc-skills/compare/v2.24.1...v2.24.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **council:** reject answers from a model council didn't ask ([#310](https://github.com/rube-de/cc-skills/issues/310)) ([b1c315f](https://github.com/rube-de/cc-skills/commit/b1c315f8eb30d27ea500b7f74a187e269a0c9f84))
+
 ## [2.24.1](https://github.com/rube-de/cc-skills/compare/v2.24.0...v2.24.1) (2026-12-27)
 
 # [2.24.0](https://github.com/rube-de/cc-skills/compare/v2.23.2...v2.24.0) (2026-12-27)
