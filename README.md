@@ -96,7 +96,7 @@ Skills are called `/skill:<name>` in omp: `/council` is `/skill:council`, and `/
 
 | Plugin | What's different on omp |
 |--------|-------------------------|
-| council | No check for missing CLIs when a session starts; a review still checks. A review runs in your session instead of a separate subagent. With the default `native` backend, Claude subagents use the model in their own file, so `/council:config subagent model` has no effect. An agent of your own with the same name, such as `codex-consultant`, replaces council's |
+| council | No check for missing CLIs when a session starts; a review still checks. A review runs in your session instead of a separate subagent. Claude subagents use the model in their own file, so `/council:config subagent model` has no effect. An agent of your own with the same name, such as `codex-consultant`, replaces council's |
 | dlc | `babysit` doesn't work: it needs Claude Code's scheduled tasks and `/loop`. `update-review-checklist` can't be scheduled and sends no push notification |
 | jules-review | Same as council, which it uses for the review |
 | pm | `brainstorm` can't hand off to implementation planning: that needs cdt, which doesn't support omp |

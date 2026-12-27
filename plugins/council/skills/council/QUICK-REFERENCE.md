@@ -42,7 +42,6 @@ Agents are written with their Claude Code names. In omp, drop the prefix: `counc
 /council review              → Auto-detect concerns, broad pass + escalation, both layers
 /council review security     → All 4 external focus on security + both Claude subagents
 /council review bugs quality → Run bugs round, then quality round, merge results
-/council review --blind      → Claude subagents via CLI (no tool access), equal footing
 /council review --allow-unscanned → Proceed when gitleaks is missing (leading flag only; user-approved only; an installed gitleaks still scans and detections still abort)
 ```
 
@@ -63,7 +62,6 @@ Layer 1: External Consultants                    Layer 2: Claude Subagents
               │  Scorer   │ ← merges + scores all findings   ↓ depth
               │ (sonnet)  │   (optional / conditional)
               └───────────┘
-Backend: native (Task), omp, or claude-cli (configured via /council:config)
 ```
 
 ## Pre-Flight & Configuration Check

@@ -15,7 +15,6 @@ Configure which external AI consultants are enabled for Council reviews and cons
 /council:config enable <consultant>        # Enable a consultant (gemini, codex, glm, kimi)
 /council:config disable <consultant>       # Disable a consultant
 /council:config quick <consultant|auto>    # Set preferred quick mode external consultant
-/council:config subagent backend <type>    # Set Claude subagent backend (native, omp, claude-cli)
 /council:config subagent model <model>     # Set deep review model (opus, sonnet)
 /council:config subagent enable <name>     # Enable subagent (claude-deep-review, claude-codebase-context, review-scorer)
 /council:config subagent disable <name>    # Disable subagent
@@ -74,12 +73,6 @@ Inspect `$ARGUMENTS`:
   "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" set-timeout <seconds> [flags]
   ```
   Confirm to user that the operational timeout was updated.
-- If `$ARGUMENTS` starts with `subagent backend `:
-  Extract the backend value (`native`, `omp`, `claude-cli`):
-  ```bash
-  "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" set-subagent-backend <type> [flags]
-  ```
-  Confirm to user that the subagent backend was updated.
 
 - If `$ARGUMENTS` starts with `subagent model `:
   Extract the model value (`opus`, `sonnet`):

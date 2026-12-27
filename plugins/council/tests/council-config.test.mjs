@@ -68,6 +68,20 @@ test("check-cli: gemini enabled without agy reports agy, not omp", () => {
   expect(r.out).not.toContain("omp");
 });
 
+test("a config that still sets the removed subagent backend works and ignores it", () => {
+  agy(true);
+  stub("codex", "exit 0");
+  const config = JSON.stringify({ version: 1, subagents: { backend: "omp", "review-scorer": { enabled: false } } });
+  Bun.spawnSync(["mkdir", "-p", join(dir, ".dev", "council")]);
+  writeFileSync(join(dir, ".dev", "council", "config.json"), config);
+
+  expect(run("check-cli")).toEqual({ code: 0, out: "" });
+  expect(run("get-enabled-subagents")).toEqual({ code: 0, out: "claude-deep-review claude-codebase-context\n" });
+  const show = run("show");
+  expect(show.code).toBe(0);
+  expect(show.out).not.toMatch(/backend/i);
+});
+
 test("show: gemini runs via agy on gemini-4-neon-high", () => {
   agy(true);
   const r = run("show");
