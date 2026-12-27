@@ -13,8 +13,6 @@
 #   council-config.sh get-available [--global]
 #   council-config.sh get-quick [--global]
 #   council-config.sh set-quick <consultant|auto> [--global]
-#   council-config.sh get-subagent-backend [--global]
-#   council-config.sh set-subagent-backend <native|omp|claude-cli> [--global]
 #   council-config.sh get-deep-model [--global]
 #   council-config.sh set-deep-model <opus|sonnet> [--global]
 #   council-config.sh get-enabled-subagents [--global]
@@ -146,7 +144,6 @@ default_config() {
     }
   },
   "subagents": {
-    "backend": "native",
     "deep_review_model": "opus",
     "claude-deep-review": {
       "enabled": true
@@ -469,11 +466,9 @@ cmd_show() {
   echo ""
   echo "Quick Mode Consultant: $quick_resolved (setting: $quick_cfg)"
 
-  sub_backend="$(cmd_get_subagent_backend "$@")"
   deep_mod="$(cmd_get_deep_model "$@")"
   echo ""
   echo "Claude Subagent Configuration:"
-  echo "  Backend:           $sub_backend (options: native, omp, claude-cli)"
   echo "  Deep Review Model: $deep_mod (options: opus, sonnet)"
   for s in claude-deep-review claude-codebase-context review-scorer; do
     en="$(echo "$data" | jq -r --arg s "$s" '((.subagents // {})[$s] // {}).enabled == true')"
@@ -602,34 +597,6 @@ cmd_get_quick() {
   echo "none"
   return 0
 }
-cmd_set_subagent_backend() {
-  val="$1"
-  shift || true
-
-  case "$val" in
-    native|omp|claude-cli) ;;
-    *)
-      echo "Error: Unknown subagent backend '$val'. Valid: native, omp, claude-cli" >&2
-      exit 1
-      ;;
-  esac
-
-  cfg="$(resolve_write_path "$@")"
-  cfg_dir="$(dirname "$cfg")"
-  mkdir -p "$cfg_dir"
-
-  current="$(cmd_read "$@")"
-  tmp_file="$(mktemp "${cfg_dir}/.config.tmp.XXXXXX")"
-  echo "$current" | jq --arg b "$val" '.subagents.backend = $b' > "$tmp_file"
-  mv "$tmp_file" "$cfg"
-
-  echo "Updated subagents.backend=$val in $cfg"
-}
-
-cmd_get_subagent_backend() {
-  data="$(cmd_read "$@")"
-  echo "$data" | jq -r '.subagents.backend // "native"'
-}
 
 cmd_set_deep_model() {
   val="$1"
@@ -700,7 +667,7 @@ cmd_get_enabled_subagents() {
   echo "$data" | jq -r '
     (if (.subagents | type) == "object" then .subagents else {} end)
     | to_entries
-    | map(select(.key != "backend" and .key != "deep_review_model" and (.value | type) == "object" and .value.enabled == true) | .key)
+    | map(select((.value | type) == "object" and .value.enabled == true) | .key)
     | join(" ")
   '
 }
@@ -759,18 +726,6 @@ cmd_check_cli() {
     command -v omp >/dev/null 2>&1 || missing+=("omp")
   fi
 
-  enabled_subagents="$(cmd_get_enabled_subagents "$@")"
-  if [ -n "$enabled_subagents" ]; then
-    sub_backend="$(cmd_get_subagent_backend "$@")"
-    if [ "$sub_backend" = "omp" ]; then
-      if [ "$need_omp" != "true" ]; then
-        command -v omp >/dev/null 2>&1 || missing+=("omp (subagent backend)")
-      fi
-    elif [ "$sub_backend" = "claude-cli" ]; then
-      command -v claude >/dev/null 2>&1 || missing+=("claude CLI (subagent backend)")
-    fi
-  fi
-
   if [ ${#missing[@]} -gt 0 ]; then
     echo "Council plugin: missing required CLIs: ${missing[*]}"
     return 1
@@ -827,14 +782,6 @@ case "$1" in
     shift
     cmd_get_available "$@"
     ;;
-  set-subagent-backend)
-    shift
-    cmd_set_subagent_backend "$@"
-    ;;
-  get-subagent-backend)
-    shift
-    cmd_get_subagent_backend "$@"
-    ;;
   set-deep-model)
     shift
     cmd_set_deep_model "$@"
@@ -860,7 +807,7 @@ case "$1" in
     cmd_set_timeout "$@"
     ;;
   *)
-    echo "Usage: $0 {path|exists|read|write|detect|init|show|check-cli|get-enabled|get-available|get-quick|set-quick|get-subagent-backend|set-subagent-backend|get-deep-model|set-deep-model|get-enabled-subagents|write-subagent|get-timeout|set-timeout} [args...]" >&2
+    echo "Usage: $0 {path|exists|read|write|detect|init|show|check-cli|get-enabled|get-available|get-quick|set-quick|get-deep-model|set-deep-model|get-enabled-subagents|write-subagent|get-timeout|set-timeout} [args...]" >&2
     exit 1
     ;;
 esac

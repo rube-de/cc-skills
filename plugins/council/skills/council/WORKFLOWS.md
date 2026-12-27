@@ -36,7 +36,6 @@ if [ -x "$CONFIG_SCRIPT" ] && (command -v jq >/dev/null 2>&1 || command -v jaq >
     echo "Notice: Council running with defaults. Run /council:config to customize active consultants."
   fi
   AVAILABLE_CONSULTANTS=$("$CONFIG_SCRIPT" get-available)
-  SUBAGENT_BACKEND=$("$CONFIG_SCRIPT" get-subagent-backend)
   DEEP_MODEL=$("$CONFIG_SCRIPT" get-deep-model)
   ENABLED_SUBAGENTS=$("$CONFIG_SCRIPT" get-enabled-subagents)
   TIMEOUT=$("$CONFIG_SCRIPT" get-timeout)
@@ -44,7 +43,6 @@ else
   AVAILABLE_CONSULTANTS=""
   command -v agy >/dev/null 2>&1 && agy models </dev/null >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} gemini"
   command -v codex >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} codex"
-  SUBAGENT_BACKEND="native"
   DEEP_MODEL="opus"
   TIMEOUT="300"
   if [ -d "${CLAUDE_PLUGIN_ROOT}/agents" ]; then
@@ -54,11 +52,11 @@ else
   fi
 fi
 echo "Available consultants: ${AVAILABLE_CONSULTANTS}"
-echo "Subagents: backend=${SUBAGENT_BACKEND}, deep_model=${DEEP_MODEL}, active=${ENABLED_SUBAGENTS}"
+echo "Subagents: deep_model=${DEEP_MODEL}, active=${ENABLED_SUBAGENTS}"
 
 if [ -x "$CONFIG_SCRIPT" ] && (command -v jq >/dev/null 2>&1 || command -v jaq >/dev/null 2>&1); then
   "$CONFIG_SCRIPT" check-cli || {
-    echo "WARN: Missing CLIs for some enabled consultants/backend. Proceeding with available ones."
+    echo "WARN: Missing CLIs for some enabled consultants. Proceeding with available ones."
   }
 fi
 ```
@@ -228,34 +226,12 @@ Then run the **Secret Scanning Gate** from SKILL.md (Configuration & Pre-Flight 
 
    **Layer 2: Claude Subagents (parallel, 300s default or $TIMEOUT)**
 
-   Launches enabled subagents from `$ENABLED_SUBAGENTS` via `$SUBAGENT_BACKEND`:
+   ```text
+   # Launch only if present in $ENABLED_SUBAGENTS:
+   Task(council:claude-deep-review, model=$DEEP_MODEL): "Review for security, bugs, performance."
+   Task(council:claude-codebase-context, model=sonnet): "Check quality, CLAUDE.md, git history, docs."
+   ```
 
-   - **`native`** backend (default):
-     ```text
-     # Launch only if present in $ENABLED_SUBAGENTS:
-     Task(council:claude-deep-review, model=$DEEP_MODEL): "Review for security, bugs, performance."
-     Task(council:claude-codebase-context, model=sonnet): "Check quality, CLAUDE.md, git history, docs."
-     ```
-   - **`omp`** backend (utilizes OMP Anthropic quota or profile; requires isolated sandbox and --no-tools):
-     ```bash
-     (
-       repo="$PWD"; sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT
-       base_branch="$(git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@')"
-       git diff "${base_branch:-main}...HEAD" > "$sandbox/changes.diff"
-       cd "$sandbox"
-       # If claude-deep-review enabled in $ENABLED_SUBAGENTS:
-       omp -p --no-tools --model "anthropic/claude-${DEEP_MODEL}" "Review for security, bugs, performance @\"$sandbox/changes.diff\""
-       # If claude-codebase-context enabled in $ENABLED_SUBAGENTS:
-       omp -p --no-tools --model "anthropic/claude-sonnet" "Check quality, compliance, history @\"$sandbox/changes.diff\""
-     )
-     ```
-   - **`claude-cli`** backend (CLI blind mode, or `--blind` flag):
-     ```bash
-     # If claude-deep-review enabled in $ENABLED_SUBAGENTS:
-     claude -p --model "$DEEP_MODEL" "Review for security, bugs, performance: [diff]"
-     # If claude-codebase-context enabled in $ENABLED_SUBAGENTS:
-     claude -p --model "sonnet" "Check quality, compliance, history: [diff]"
-     ```
    All active external consultants and enabled Claude subagents run simultaneously.
    Each MUST return findings with mandatory `location` field (`file:line`).
 
@@ -355,7 +331,7 @@ Then run the **Secret Scanning Gate** from SKILL.md (Configuration & Pre-Flight 
     - External: Gemini ✓ | Codex ✓ | GLM ✗ (timeout) | Kimi ✓
     - Claude: deep-review ✓ | codebase-context ✓
     - Scorer: review-scorer ✓
-    ### Mode: [concern | broad] | Blind: [no | yes]
+    ### Mode: [concern | broad]
     ### Escalation: [None | Escalated to security round]
 
     ### 🚨 Block Merge (Critical, score >= 80)

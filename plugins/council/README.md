@@ -23,13 +23,13 @@ Orchestrate multiple AI consultants (Gemini 4 Neon, Codex, GLM-5.3, Kimi K3) and
 | GLM-5.3 | `ask-omp.sh zai/glm-5.3:max` | Alternative perspectives, algorithms |
 | Kimi K3 | `ask-omp.sh kimi-code/k3` | Long-context reasoning, creative solutions |
 
-**Layer 2 — Claude Subagents** (concern depth, tool access — backend and models configurable):
+**Layer 2 — Claude Subagents** (concern depth, tool access — deep-review model configurable):
 | Subagent | Model | Focus |
 |----------|-------|-------|
 | claude-deep-review | Opus (or Sonnet via config) | Security, bugs, performance — traces input paths, follows call chains |
 | claude-codebase-context | Sonnet | Quality, compliance, history, documentation — compares against project conventions |
 
-With the `native` backend, both subagents' Bash calls follow your session's permission rules. A plugin agent can't set its own permission mode: a command that needs approval under those rules prompts, and one a deny rule matches is blocked without a prompt.
+Both subagents' Bash calls follow your session's permission rules. A plugin agent can't set its own permission mode: a command that needs approval under those rules prompts, and one a deny rule matches is blocked without a prompt.
 
 **Layer 3 — Scoring** (noise reduction — optional / conditional via config):
 | Agent | Model | Role |
@@ -161,7 +161,6 @@ External consultants can be enabled or disabled based on your active subscriptio
 /council:config enable <consultant>   # Enable an external consultant (gemini, codex, glm, kimi)
 /council:config disable <consultant>  # Disable an external consultant
 /council:config quick <consultant>    # Set quick mode consultant (gemini, codex, glm, kimi, auto)
-/council:config subagent backend <t>  # Set subagent execution backend (native, omp, claude-cli)
 /council:config subagent model <m>    # Set deep review model (opus, sonnet)
 /council:config subagent enable <name># Enable subagent (claude-deep-review, claude-codebase-context, review-scorer)
 /council:config subagent disable <n>  # Disable subagent
