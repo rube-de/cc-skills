@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 
@@ -173,6 +173,17 @@ describe("validate-plugins.mjs omp skill text check", () => {
     const { exitCode, stdout } = validate(dir);
     expect(stdout).toContain("✓ omp plugins' skill text works on omp");
     expect(exitCode).toBe(0);
+  });
+
+  test("checks a skill folder that is a symlink, and ignores a broken one", () => {
+    const dir = skillFixture("Ask with `AskUserQuestion`.");
+    const skills = join(dir, "plugins/demo/skills");
+    renameSync(join(skills, "run"), join(dir, "shared-run"));
+    symlinkSync(join(dir, "shared-run"), join(skills, "run"));
+    symlinkSync(join(dir, "gone"), join(skills, "broken"));
+    const { exitCode, stdout } = validate(dir);
+    expect(exitCode).toBe(1);
+    expect(stdout).toContain("plugins/demo/skills/run: omp has no AskUserQuestion");
   });
 
   test("ignores a stray file in skills/, such as .DS_Store", () => {

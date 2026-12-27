@@ -322,7 +322,7 @@ if (!existsSync(ompCatalogFile)) {
 
     const skillsDir = join(pluginDir, "skills");
     const skillDirs = existsSync(skillsDir)
-      ? readdirSync(skillsDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
+      ? readdirSync(skillsDir).filter((d) => statSync(join(skillsDir, d), { throwIfNoEntry: false })?.isDirectory())
       : [];
     for (const skill of skillDirs) {
       const files = markdown(join(skillsDir, skill));
