@@ -289,6 +289,12 @@ cmd_detect() {
     has_omp_cli=true
   fi
 
+  # `omp usage` keeps listing a provider whose login expired, as "<name> — 0 accounts".
+  omp_signed_in() {
+    fetch_omp_usage
+    printf '%s\n' "$omp_usage" | grep -Eiq "^($1).* [1-9][0-9]* accounts?"
+  }
+
   fetch_omp_usage() {
     if [ "$omp_usage_checked" = "false" ]; then
       omp_usage="$(omp usage 2>/dev/null || true)"
@@ -311,10 +317,7 @@ cmd_detect() {
     if [ -n "$ZAI_API_KEY" ]; then
       has_glm_auth=true
     else
-      fetch_omp_usage
-      if printf '%s\n' "$omp_usage" | grep -Eiq "Zai|Z\.AI"; then
-        has_glm_auth=true
-      fi
+      omp_signed_in "Zai|Z\.AI" && has_glm_auth=true
     fi
   fi
 
@@ -325,10 +328,7 @@ cmd_detect() {
     if [ -n "$KIMI_API_KEY" ]; then
       has_kimi_auth=true
     else
-      fetch_omp_usage
-      if printf '%s\n' "$omp_usage" | grep -qi "Kimi Code"; then
-        has_kimi_auth=true
-      fi
+      omp_signed_in "Kimi Code" && has_kimi_auth=true
     fi
   fi
 
@@ -389,10 +389,10 @@ cmd_init() {
     gemini_rec="$(echo "$detected" | jq -r '.gemini.recommended')"
     codex_rec="$(echo "$detected" | jq -r '.codex.recommended')"
     glm_rec="$(echo "$detected" | jq -r '.glm.recommended')"
-    kimi_rec="$(echo "$detected" | jq -r '.kimi.recommended')"
 
+    # Kimi stays off, as in default_config, until the user enables it.
     # If none recommended, fallback to gemini & codex default
-    if [ "$gemini_rec" = "false" ] && [ "$codex_rec" = "false" ] && [ "$glm_rec" = "false" ] && [ "$kimi_rec" = "false" ]; then
+    if [ "$gemini_rec" = "false" ] && [ "$codex_rec" = "false" ] && [ "$glm_rec" = "false" ]; then
       gemini_rec="true"
       codex_rec="true"
     fi
@@ -402,11 +402,9 @@ cmd_init() {
       --argjson g "$gemini_rec" \
       --argjson c "$codex_rec" \
       --argjson gl "$glm_rec" \
-      --argjson k "$kimi_rec" \
       '.consultants.gemini.enabled = $g |
        .consultants.codex.enabled = $c |
-       .consultants.glm.enabled = $gl |
-       .consultants.kimi.enabled = $k' > "$tmp_file"
+       .consultants.glm.enabled = $gl' > "$tmp_file"
     mv "$tmp_file" "$cfg"
     echo "Initialized configuration with auto-detected consultants at $cfg"
   else

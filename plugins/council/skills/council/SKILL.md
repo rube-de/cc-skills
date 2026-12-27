@@ -156,8 +156,8 @@ Invoked via CLI. Each brings a different AI model's perspective. All receive the
 |-------|-----|----------|------------------|
 | `council:gemini-consultant` / `gemini-consultant` | `agy`, model `gemini-4-neon-high`, deny rules required (full command in the agent doc) | Architecture, security | Security: 0.9, Architecture: 0.85 |
 | `council:codex-consultant` / `codex-consultant` | `codex` | PR review, bugs | Debugging: 0.9, Security: 0.8 |
-| `council:glm-consultant` / `glm-consultant` | `omp -p --no-tools --model zai/glm-5.3:max` | Alternative views, algorithms | Algorithms: 0.85, Architecture: 0.80 |
-| `council:kimi-consultant` / `kimi-consultant` | `omp -p --no-tools --model kimi-code/k3` | Code analysis, algorithms | Code Quality: 0.80, Algorithms: 0.80 |
+| `council:glm-consultant` / `glm-consultant` | `ask-omp.sh zai/glm-5.3:max` | Alternative views, algorithms | Algorithms: 0.85, Architecture: 0.80 |
+| `council:kimi-consultant` / `kimi-consultant` | `ask-omp.sh kimi-code/k3` | Code analysis, algorithms | Code Quality: 0.80, Algorithms: 0.80 |
 
 ### Claude Subagents (Concern Depth — Review Workflows Only)
 

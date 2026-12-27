@@ -114,7 +114,7 @@ Inspect `$ARGUMENTS`:
   ```bash
   "${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh" init [flags]
   ```
-  Pass through `--auto` to auto-detect and configure available consultants, and/or `--force` to overwrite existing configuration. Pass `--global` if targeting global configuration.
+  Pass through `--auto` to auto-detect and configure available consultants (Kimi stays off until the user enables it), and/or `--force` to overwrite existing configuration. Pass `--global` if targeting global configuration.
   Confirm initialization path and configured consultants.
 ### 2. Interactive Wizard (Default when no subcommands given)
 
@@ -145,7 +145,7 @@ When invoked without subcommands (or during first-run setup):
 4. **Ask User for Consultant Selection**:
    Prompt user with `AskUserQuestion` (Claude Code) or `ask` (omp):
    - "Which external consultants do you want to enable for Council reviews?"
-   - Multi-select options showing detected recommendation (e.g. `Gemini 4 Neon (Recommended: Active)`, `Codex (Recommended: Active)`, `GLM-5.3`, `Kimi K3`).
+   - Multi-select options showing detected recommendation (e.g. `Gemini 4 Neon (Recommended: Active)`, `Codex (Recommended: Active)`, `GLM-5.3`, `Kimi K3 (off by default)`). Never preselect or recommend Kimi K3, even when it is detected.
 
 5. **Ask Preferred Quick Mode Consultant**:
    Prompt user with `AskUserQuestion` (Claude Code) or `ask` (omp):

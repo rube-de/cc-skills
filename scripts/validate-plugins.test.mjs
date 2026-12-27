@@ -175,6 +175,14 @@ describe("validate-plugins.mjs omp skill text check", () => {
     expect(exitCode).toBe(0);
   });
 
+  test("ignores a stray file in skills/, such as .DS_Store", () => {
+    const dir = skillFixture("Do it.");
+    writeFileSync(join(dir, "plugins/demo/skills/.DS_Store"), "x");
+    const { exitCode, stdout } = validate(dir);
+    expect(stdout).toContain("✓ omp plugins' skill text works on omp");
+    expect(exitCode).toBe(0);
+  });
+
   test("leaves plugins outside the omp catalog alone", () => {
     const dir = skillFixture('sh "${CLAUDE_SKILL_DIR}/run.sh"');
     const catalog = readCatalog(dir);

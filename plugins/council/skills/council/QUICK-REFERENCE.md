@@ -349,8 +349,8 @@ git diff | codex exec --sandbox read-only -c approval_policy=never "review chang
   git diff main...HEAD > "$sandbox/changes.diff"   # capture before cd
   cd "$sandbox"
 
-  omp -p --no-tools --model zai/glm-5.3:max "prompt @\"$sandbox/changes.diff\""
-  omp -p --no-tools --model kimi-code/k3 "prompt @\"$sandbox/changes.diff\""
+  "${CLAUDE_PLUGIN_ROOT}/scripts/ask-omp.sh" zai/glm-5.3:max "prompt @\"$sandbox/changes.diff\""
+  "${CLAUDE_PLUGIN_ROOT}/scripts/ask-omp.sh" kimi-code/k3 "prompt @\"$sandbox/changes.diff\""
 )
 ```
 

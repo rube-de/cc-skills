@@ -574,7 +574,7 @@ describe("request", () => {
 
   test("masks secrets before they leave the machine", async () => {
     const token = `ghp_${"a".repeat(36)}`;
-    await bash(`curl -H "Authorization: Bearer abc.def.ghi" -d "password=hunter2hunter2" https://x.example/?t=${token}`);
+    await bash(`curl -H "Authorization: Bearer abc.def.ghi" -d "password=hunter2hunter2" https://x.example/?t=${token}`); // gitleaks:allow
     expect(requests[0].raw).not.toContain(token);
     expect(requests[0].raw).not.toContain("hunter2hunter2");
     expect(requests[0].raw).not.toContain("abc.def.ghi");
