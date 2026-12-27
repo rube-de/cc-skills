@@ -147,7 +147,7 @@ Its first step, `bun run validate`, checks:
 5. No `.claude-plugin/plugin.json` pins a `version` (at install it would override the marketplace entry, which semantic-release bumps)
 6. Every agent file under `agents/` (subfolders included, since Claude Code scans them) has frontmatter that parses as YAML (Claude Code loads an agent whose frontmatter doesn't parse with every field dropped) and declares none of `hooks`, `mcpServers`, `permissionMode` or `initialPrompt`, which Claude Code ignores for plugin agents. Register hooks in `hooks/hooks.json`, declare MCP servers in the plugin's `.mcp.json`, and grant a server's tools in `tools`: `mcp__plugin_<plugin>_<server>__*` for a server in the plugin's `.mcp.json`, `mcp__<server>__*` for one the user configured
 7. Every entry in `.omp-plugin/marketplace.json` matches its entry in `.claude-plugin/marketplace.json`
-8. Skills of plugins in the omp catalog don't use `${CLAUDE_SKILL_DIR}`, say what to do when `${CLAUDE_PLUGIN_ROOT}` isn't expanded, and give omp's name for each agent they launch
+8. Skills of plugins in the omp catalog don't use `${CLAUDE_SKILL_DIR}`, say what to do when `${CLAUDE_PLUGIN_ROOT}` isn't expanded, and give omp's name for each agent they launch. Skills and commands that ask with `AskUserQuestion` also name omp's `ask`
 
 ## Common Mistakes
 

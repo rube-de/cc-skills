@@ -145,6 +145,31 @@ describe("validate-plugins.mjs omp skill text check", () => {
     expect(stdout).toContain('plugins/demo/skills/run/WORKFLOWS.md: "demo:helper" is unknown on omp');
   });
 
+  test("fails on a command that asks with AskUserQuestion only", () => {
+    const dir = fixture(CLEAN);
+    mkdirSync(join(dir, "plugins/demo/commands"));
+    writeFileSync(join(dir, "plugins/demo/commands/config.md"), "Ask with `AskUserQuestion`.\n");
+    const { exitCode, stdout } = validate(dir);
+    expect(exitCode).toBe(1);
+    expect(stdout).toContain("plugins/demo/commands/config.md: omp has no AskUserQuestion");
+  });
+
+  test("fails on a skill that asks with AskUserQuestion only", () => {
+    const { exitCode, stdout } = validate(skillFixture("Read WORKFLOWS.md.", "Ask with `AskUserQuestion`."));
+    expect(exitCode).toBe(1);
+    expect(stdout).toContain("plugins/demo/skills/run: omp has no AskUserQuestion");
+  });
+
+  test("passes when a linked file names omp's question tool, or only allowed-tools lists AskUserQuestion", () => {
+    const both = "Ask with `AskUserQuestion` (Claude Code) or `ask` (omp).";
+    const dir = skillFixture("`AskUserQuestion` routing is in WORKFLOWS.md.", both);
+    mkdirSync(join(dir, "plugins/demo/commands"));
+    writeFileSync(join(dir, "plugins/demo/commands/config.md"), "---\nallowed-tools: [AskUserQuestion]\n---\n\nShow it.\n");
+    const { exitCode, stdout } = validate(dir);
+    expect(stdout).toContain("✓ omp plugins' skill text works on omp");
+    expect(exitCode).toBe(0);
+  });
+
   test("leaves plugins outside the omp catalog alone", () => {
     const dir = skillFixture('sh "${CLAUDE_SKILL_DIR}/run.sh"');
     const catalog = readCatalog(dir);
