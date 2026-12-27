@@ -63,6 +63,16 @@ Add an entry to `.claude-plugin/marketplace.json`:
 | `hooks` | Path to hooks.json: `./plugins/name/hooks/hooks.json` |
 | `requires` | Array of plugin names this plugin depends on |
 
+### Supporting omp
+
+omp reads `.omp-plugin/marketplace.json` instead, which lists only the plugins that work there. To support omp, copy the plugin's entry there unchanged; the validator fails when the two differ. Then:
+
+- Add the plugin's Host support on omp to the table in `README.md`, with any gaps.
+- Follow [docs/learnings/omp.md](learnings/omp.md) for names and paths that differ between Claude Code and omp.
+- Run `bun scripts/check-omp-install.mjs` (needs `omp` on PATH). CI runs it too.
+
+Leave out plugins that depend on hooks, the Workflow tool or Claude Code's UI.
+
 ## SKILL.md Format
 
 The `SKILL.md` file defines when and how a skill activates:
@@ -136,6 +146,7 @@ This checks:
 4. SKILL.md frontmatter has a kebab-case `name` and a `description`
 5. No `.claude-plugin/plugin.json` pins a `version` (at install it would override the marketplace entry, which semantic-release bumps)
 6. Every agent file under `agents/` (subfolders included, since Claude Code scans them) has frontmatter that parses as YAML (Claude Code loads an agent whose frontmatter doesn't parse with every field dropped) and declares none of `hooks`, `mcpServers`, `permissionMode` or `initialPrompt`, which Claude Code ignores for plugin agents. Register hooks in `hooks/hooks.json`, declare MCP servers in the plugin's `.mcp.json`, and grant a server's tools in `tools`: `mcp__plugin_<plugin>_<server>__*` for a server in the plugin's `.mcp.json`, `mcp__<server>__*` for one the user configured
+7. Every entry in `.omp-plugin/marketplace.json` matches its entry in `.claude-plugin/marketplace.json`
 
 ## Common Mistakes
 

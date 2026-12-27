@@ -49,7 +49,7 @@ gh repo view --json nameWithOwner -q .nameWithOwner
 
 ### Step 3: Fetch Issue
 
-Require an issue number from the user's arguments. If none provided, use `AskUserQuestion` to ask for one.
+Require an issue number from the user's arguments. If none provided, use `AskUserQuestion` (Claude Code) or `ask` (omp) to ask for one.
 
 ```bash
 gh issue view ISSUE_NUMBER --json number,title,body,state,labels,assignees,milestone,createdAt,updatedAt,author,comments
@@ -230,7 +230,7 @@ Adapt the report to include only sections with findings — omit empty sections.
 
 ### Step 10: Interactive Action
 
-Based on the verdict, offer appropriate actions via `AskUserQuestion`. For verdicts where the issue body contains stale or incorrect information, **updating the body directly** is the recommended action — implementing agents read the body first, and comments get buried. Every body edit is paired with an audit-trail comment explaining what changed and why.
+Based on the verdict, offer appropriate actions via `AskUserQuestion` (Claude Code) or `ask` (omp). For verdicts where the issue body contains stale or incorrect information, **updating the body directly** is the recommended action — implementing agents read the body first, and comments get buried. Every body edit is paired with an audit-trail comment explaining what changed and why.
 
 **Important — Tier 2 guard:** For unstructured issues (Tier 2), only attempt body edits for the Already Implemented and Partially Implemented verdicts (checking off criteria is safe even without structured sections). For the Needs Update, In Progress, and Outdated verdicts on Tier 2 issues, default to comment-only — mechanical corrections and section-level edits are unreliable without well-defined sections. The verdict blocks below show tier-specific options where they differ.
 

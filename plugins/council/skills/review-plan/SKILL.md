@@ -13,6 +13,12 @@ user-invocable: true
 
 External consultants + codebase verification catch plan flaws before execution begins.
 
+## Host Differences
+
+- **Script paths:** where `CLAUDE_PLUGIN_ROOT` still shows as an unexpanded placeholder, replace it with this plugin's absolute folder before running the command. That is two levels above this skill's folder, whose path is shown when the skill loads (`Base directory for this skill` in Claude Code, `[Skill file: …]` in omp).
+- **Agent names:** launch `council:<agent>` in Claude Code and the bare `<agent>` in omp, e.g. `council:codex-consultant` / `codex-consultant`. omp rejects the prefixed name as an unknown agent.
+- **Agent tool:** "Task" means Claude Code's Task tool or omp's `task` tool. In omp, leave out the model: each agent runs on the model in its own file.
+
 ## Workflow
 
 ```dot
@@ -51,7 +57,7 @@ Check these sources in order — use the first match:
   ```
   Note: Run this from the repo root, not from the skill directory.
 
-If no plan is found, ask the user with AskUserQuestion.
+If no plan is found, ask the user.
 
 Read the full plan content before proceeding.
 
@@ -90,7 +96,7 @@ Collect all verification results into a structured report:
 
 Resolve active consultants based on configuration and available capabilities (CLI + authentication):
 ```bash
-CONFIG_SCRIPT="${CLAUDE_SKILL_DIR}/../../scripts/council-config.sh"
+CONFIG_SCRIPT="${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh"
 if [ -x "$CONFIG_SCRIPT" ] && (command -v jq >/dev/null 2>&1 || command -v jaq >/dev/null 2>&1); then
   if ! "$CONFIG_SCRIPT" exists; then
     echo "Notice: Council running with defaults. Run /council:config to customize active consultants."
@@ -104,7 +110,7 @@ else
   command -v agy >/dev/null 2>&1 && agy models </dev/null >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} gemini"
   command -v codex >/dev/null 2>&1 && AVAILABLE_CONSULTANTS="${AVAILABLE_CONSULTANTS} codex"
   DEEP_MODEL="opus"
-  if [ -d "${CLAUDE_SKILL_DIR}/../../agents" ]; then
+  if [ -d "${CLAUDE_PLUGIN_ROOT}/agents" ]; then
     ENABLED_SUBAGENTS="claude-deep-review claude-codebase-context review-scorer"
   else
     ENABLED_SUBAGENTS=""
@@ -127,7 +133,7 @@ fi
 Run this gate before launching any participant. The block is self-contained because Bash tool calls don't share variables with the resolution step above:
 
 ```bash
-CONFIG_SCRIPT="${CLAUDE_SKILL_DIR}/../../scripts/council-config.sh"
+CONFIG_SCRIPT="${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh"
 if [ -x "$CONFIG_SCRIPT" ] && (command -v jq >/dev/null 2>&1 || command -v jaq >/dev/null 2>&1); then
   AVAILABLE_CONSULTANTS=$("$CONFIG_SCRIPT" get-available) || AVAILABLE_CONSULTANTS="unknown"
 else
@@ -149,15 +155,14 @@ fi
 ```
 
 - **Exit 1** (gitleaks found secrets or failed to run): abort and warn the user, quoting gitleaks' output. Do not send plan content to external consultants.
-- **Exit 2** (`gitleaks` missing): show the notice, then ask before contacting any consultant:
+- **Exit 2** (`gitleaks` missing): show the notice, then ask with `AskUserQuestion` (Claude Code) or `ask` (omp) before contacting any consultant:
 
   ```
-  AskUserQuestion:
     "Nothing has been sent yet. gitleaks is not installed, so the plan and repository can't be scanned for secrets. Send the plan to external consultants without a secret scan?"
     Options: Continue without secret scan | Abort
   ```
 
-  On **Abort**, or if no answer can be obtained (e.g. `AskUserQuestion` unavailable because this skill runs inside a subagent), stop the plan review and launch no participant. On **Continue without secret scan**, proceed and repeat the notice at the top of the final report.
+  On **Abort**, or if no answer can be obtained (e.g. the question tool is unavailable because this skill runs inside a subagent), stop the plan review and launch no participant. On **Continue without secret scan**, proceed and repeat the notice at the top of the final report.
 - **Exit 0** with the "no external (non-Claude) consultants" line, but your participant selection above includes an external consultant: handle as Exit 2.
 - **Exit 0** otherwise: proceed.
 
@@ -280,7 +285,7 @@ Apply these rules in order — use the first match:
 |----------|--------|
 | One consultant fails/times out | Proceed with single consultant, note reduced confidence |
 | Both consultants fail | Fall back to codebase verification results only; recommend manual review |
-| Plan file not found | Ask user with AskUserQuestion |
+| Plan file not found | Ask the user |
 | Plan has no concrete file references | Skip codebase verification, proceed directly to consultants |
 
 ## When NOT to Use

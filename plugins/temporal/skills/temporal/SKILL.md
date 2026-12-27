@@ -80,7 +80,7 @@ These commands stop, rewrite, or purge workflow state on a Temporal cluster. The
 Before running any of them:
 
 1. State the exact target and scope: `--address` or `--env` profile, namespace, and workflow ID plus run ID, schedule ID, or the full `--query` with the number of matching workflows (`temporal workflow count --query ...`).
-2. Get explicit confirmation from the user for that exact command via `AskUserQuestion` (options: **Run** / **Cancel**). On Cancel, or if no answer can be obtained, don't run it.
+2. Get explicit confirmation from the user for that exact command via `AskUserQuestion` (Claude Code) or `ask` (omp) (options: **Run** / **Cancel**). On Cancel, or if no answer can be obtained, don't run it.
 3. Single-workflow and schedule commands run without any CLI prompt, except `temporal workflow delete`, which prompts on CLI v1.9.0 and later. Your confirmation is the gate either way. Batch (`--query`) operations, `operator namespace delete`, and `operator search-attribute remove` prompt; `--yes` / `-y` skips those prompts where supported (workflow batch commands accept it only together with `--query`). Add it only after the user has confirmed the exact command; never add it on the user's behalf.
 
 ## When to Use Temporal

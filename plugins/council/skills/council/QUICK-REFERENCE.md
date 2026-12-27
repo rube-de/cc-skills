@@ -1,5 +1,7 @@
 # Council Quick Reference
 
+Agents are written with their Claude Code names. In omp, drop the prefix: `council:claude-deep-review` is `claude-deep-review`. See "Host Differences" in [SKILL.md](SKILL.md) for script paths and the other differences.
+
 ## Contents
 
 - Invocation (Explicit Only)
@@ -67,7 +69,7 @@ Backend: native (Task), omp, or claude-cli (configured via /council:config)
 ## Pre-Flight & Configuration Check
 
 ```bash
-CONFIG_SCRIPT="${CLAUDE_SKILL_DIR}/../../scripts/council-config.sh"
+CONFIG_SCRIPT="${CLAUDE_PLUGIN_ROOT}/scripts/council-config.sh"
 if [ -x "$CONFIG_SCRIPT" ] && (command -v jq >/dev/null 2>&1 || command -v jaq >/dev/null 2>&1); then
   if ! "$CONFIG_SCRIPT" exists; then
     echo "Notice: Council running with defaults. Run /council:config to customize active consultants."

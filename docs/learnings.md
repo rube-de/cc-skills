@@ -16,6 +16,7 @@ Hard-won lessons from building and debugging Claude Code skills and plugins, one
 | [mods-toolbox](learnings/mods-toolbox.md) | Function-hook mods: Agent Dock, Toolbox, Status Line Dock |
 | [jev-guard](learnings/jev-guard.md) | The PreToolUse guard hook |
 | [council](learnings/council.md) | Council consultants and their CLIs (agy, omp, codex) |
+| [omp](learnings/omp.md) | Writing plugins that also run on omp |
 
 ## Adding a learning
 

@@ -32,12 +32,12 @@ If none of these exist, SKILL.md skips this reference entirely and jumps to the 
 
 **Branch 1:** If only Discussion-Tracked items exist (no Blocked or skipped Fixable), create the follow-up issue directly — no `AskUserQuestion` needed.
 
-**Branch 2:** If only Blocked or user-skipped Fixable items exist (no Discussion-Tracked), use `AskUserQuestion` to ask whether to create a follow-up issue for these items:
+**Branch 2:** If only Blocked or user-skipped Fixable items exist (no Discussion-Tracked), use `AskUserQuestion` (Claude Code) or `ask` (omp) to ask whether to create a follow-up issue for these items:
 
 - Present the count and brief summary of the undecided items (Blocked + skipped Fixable)
 - Options: "Yes, create follow-up issue" / "No, I'll handle those manually" / "Show me details first"
 
-**Branch 3:** If both Discussion-Tracked and Blocked or user-skipped Fixable items exist, use `AskUserQuestion` to ask whether to include the undecided items in the same follow-up issue:
+**Branch 3:** If both Discussion-Tracked and Blocked or user-skipped Fixable items exist, use `AskUserQuestion` (Claude Code) or `ask` (omp) to ask whether to include the undecided items in the same follow-up issue:
 
 - Present the count and brief summary of the undecided items (Blocked + skipped Fixable), noting that {n} Discussion-Tracked items will be included in the issue
 - Options: "Yes, include in follow-up issue" / "No, I'll handle those manually" / "Show me details first"

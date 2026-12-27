@@ -185,7 +185,7 @@ Show the user:
 Then ask:
 
 ```
-AskUserQuestion:
+AskUserQuestion (Claude Code) / ask (omp):
   "Post this council review to PR #<number> as <EVENT>?"
   Options (EVENT is APPROVE or REQUEST_CHANGES): Post as <EVENT> | Downgrade to COMMENT | Cancel
   Options (EVENT is COMMENT):                     Post as COMMENT | Cancel
@@ -274,7 +274,7 @@ echo "$PAYLOAD" | gh api \
 
 ### Handling a Rejected Review Event
 
-GitHub rejects `APPROVE` and `REQUEST_CHANGES` in some cases, e.g. when the authenticated user authored the PR (HTTP 422). Don't retry with the same or a different non-`COMMENT` event. Ask via `AskUserQuestion`: **Downgrade to COMMENT** / **Cancel**. On downgrade, set `EVENT="COMMENT"`, rewrite every body variant (see §5), and post again. On Cancel or no answer, post nothing.
+GitHub rejects `APPROVE` and `REQUEST_CHANGES` in some cases, e.g. when the authenticated user authored the PR (HTTP 422). Don't retry with the same or a different non-`COMMENT` event. Ask via `AskUserQuestion` (Claude Code) or `ask` (omp): **Downgrade to COMMENT** / **Cancel**. On downgrade, set `EVENT="COMMENT"`, rewrite every body variant (see §5), and post again. On Cancel or no answer, post nothing.
 
 ## 8. Fallback: gh pr comment
 

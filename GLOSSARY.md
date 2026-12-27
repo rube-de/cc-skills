@@ -1,6 +1,20 @@
 # cc-skills
 
-Claude Code plugins published from one marketplace. Terms below are the ones that name things users see or that more than one plugin file relies on.
+Plugins for Claude Code and omp published from one marketplace. Terms below are the ones that name things users see or that more than one plugin file relies on.
+
+## Hosts
+
+**Host**:
+The agent app that installs and runs a plugin. Claude Code and omp are the two Hosts.
+_Avoid_: harness, runtime, client, platform
+
+**Host support**:
+What a plugin promises on one Host: works, works with listed gaps, or not supported. Each plugin states it per Host.
+_Avoid_: compatible, portable
+
+**Extension**:
+Code that omp loads and runs on Host events; omp's counterpart to a Claude Code hook.
+_Avoid_: omp plugin, adapter
 
 ## Mods Toolbox
 

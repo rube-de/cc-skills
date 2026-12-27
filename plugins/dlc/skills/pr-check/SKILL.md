@@ -78,14 +78,14 @@ Parse `--unattended` out of the argument string before invoking the script; only
 
 ### Run pr-comments.sh
 
-Run the `pr-comments.sh` script from the plugin's `scripts/` directory:
+Run the `pr-comments.sh` script from the plugin's `scripts/` directory. If `CLAUDE_PLUGIN_ROOT` still shows as an unexpanded placeholder, replace it with this plugin's absolute folder first: two levels above this skill's folder, whose path is shown when the skill loads (`Base directory for this skill` in Claude Code, `[Skill file: …]` in omp).
 
 ```bash
 # If PR number provided as argument
-sh "${CLAUDE_SKILL_DIR}/../../scripts/pr-comments.sh" <PR_NUMBER>
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/pr-comments.sh" <PR_NUMBER>
 
 # If no argument — auto-detect from current branch
-sh "${CLAUDE_SKILL_DIR}/../../scripts/pr-comments.sh"
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/pr-comments.sh"
 ```
 
 **Validate the response:**
