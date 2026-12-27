@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import { readFileSync, readdirSync, existsSync, statSync } from "fs";
-import { resolve, dirname, join, relative } from "path";
+import { basename, resolve, dirname, join, relative } from "path";
 import { fileURLToPath } from "url";
 import { parseArgs } from "util";
 import Ajv from "ajv";
@@ -285,6 +285,71 @@ if (!existsSync(ompCatalogFile)) {
   } else {
     console.log("  ✗ .omp-plugin/marketplace.json issues:");
     ompErrors.forEach((e) => console.log(`    - ${e}`));
+    hasErrors = true;
+  }
+
+  // 8. Skill text that installs on omp but fails while it runs (docs/learnings/omp.md).
+  const ompTextErrors = [];
+
+  for (const { name, source } of ompCatalog.plugins ?? []) {
+    const markdown = (dir) =>
+      existsSync(dir)
+        ? readdirSync(dir, { recursive: true })
+            .filter((p) => p.endsWith(".md"))
+            .sort()
+            .map((p) => ({ relPath: relative(rootDir, join(dir, p)), text: readFileSync(join(dir, p), "utf-8") }))
+        : [];
+    const pluginDir = resolve(rootDir, source);
+    const agents = markdown(join(pluginDir, "agents")).map(({ relPath }) => basename(relPath, ".md"));
+
+    for (const { relPath, text } of markdown(pluginDir)) {
+      if (text.includes("${CLAUDE_SKILL_DIR}")) {
+        ompTextErrors.push(`${relPath}: omp never expands \${CLAUDE_SKILL_DIR}; use \${CLAUDE_PLUGIN_ROOT}`);
+      }
+    }
+
+    // shortcut: one prompt that names both tools clears the whole skill or command; check each prompt if one slips through.
+    const checkQuestionTool = (path, files) => {
+      const lines = files.flatMap(({ text }) => text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "").split("\n"));
+      if (
+        lines.some((line) => line.includes("AskUserQuestion")) &&
+        !lines.some((line) => /\bomp\b/.test(line) && line.includes("AskUserQuestion") && line.includes("`ask`"))
+      ) {
+        ompTextErrors.push(`${path}: omp has no AskUserQuestion; write "\`AskUserQuestion\` (Claude Code) or \`ask\` (omp)"`);
+      }
+    };
+    for (const command of markdown(join(pluginDir, "commands"))) checkQuestionTool(command.relPath, [command]);
+
+    const skillsDir = join(pluginDir, "skills");
+    for (const skill of existsSync(skillsDir) ? readdirSync(skillsDir) : []) {
+      const files = markdown(join(skillsDir, skill));
+      checkQuestionTool(relative(rootDir, join(skillsDir, skill)), files);
+      const main = files.find(({ relPath }) => relPath.endsWith(join(skill, "SKILL.md")));
+      if (
+        main &&
+        files.some(({ text }) => text.includes("${CLAUDE_PLUGIN_ROOT}")) &&
+        !main.text.includes("`CLAUDE_PLUGIN_ROOT`")
+      ) {
+        ompTextErrors.push(`${main.relPath}: say what to do when CLAUDE_PLUGIN_ROOT isn't expanded (write it without \${…})`);
+      }
+
+      for (const { relPath, text } of files) {
+        const prefixed = agents.find((agent) => text.includes(`${name}:${agent}`));
+        const givesBareName = text
+          .split("\n")
+          .some((line) => /\bomp\b/.test(line) && agents.some((a) => line.includes(`${name}:${a}`) && line.includes(`\`${a}\``)));
+        if (prefixed && !givesBareName) {
+          ompTextErrors.push(`${relPath}: "${name}:${prefixed}" is unknown on omp; add a line that gives omp's name, \`${prefixed}\``);
+        }
+      }
+    }
+  }
+
+  if (ompTextErrors.length === 0) {
+    console.log("  ✓ omp plugins' skill text works on omp");
+  } else {
+    console.log("  ✗ Skill text that fails on omp:");
+    ompTextErrors.forEach((e) => console.log(`    - ${e}`));
     hasErrors = true;
   }
 }

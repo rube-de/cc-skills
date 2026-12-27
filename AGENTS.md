@@ -34,7 +34,7 @@ See [docs/PLUGIN-AUTHORING.md](./docs/PLUGIN-AUTHORING.md) for the full authorin
 ## Validation & PRs
 
 - CI plan lives in `.github/workflows/` (`ci.yml` validates on PR, `release.yml` runs on push to main)
-- Run `bun scripts/validate-plugins.mjs` and fix any errors before committing — CI runs the same check
+- Run `bun run check` and fix any errors before committing — CI runs the same command. It needs `claude` and `omp` on PATH; `bun run validate` runs only the plugin validator
 - After adding or moving plugin directories or updating marketplace entries, re-run validation to catch orphaned plugin directories or missing source paths
 - PRs target `main`; semantic-release handles versioning on merge — never edit versions by hand
 - **Review against [`CODING_STANDARDS.md`](CODING_STANDARDS.md)** before creating the PR, especially when the change touches agent prompts (SKILL.md, `agents/*.md`, `references/*.md`, workflow prompts).

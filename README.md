@@ -425,7 +425,9 @@ Only standard fields are allowed. These cause validation errors:
 bun scripts/validate-plugins.mjs
 ```
 
-Checks: marketplace JSON Schema, source paths exist, no orphaned plugin directories, every plugin has a component directory, SKILL.md frontmatter (kebab-case `name`, non-empty `description`), no `plugin.json` pins a `version`, and plugin agent frontmatter (parses as YAML; no `hooks`, `mcpServers`, `permissionMode` or `initialPrompt`, which Claude Code ignores for plugin agents). Needs Bun 1.2.23 or later.
+Checks: marketplace JSON Schema, source paths exist, no orphaned plugin directories, every plugin has a component directory, SKILL.md frontmatter (kebab-case `name`, non-empty `description`), no `plugin.json` pins a `version`, plugin agent frontmatter (parses as YAML; no `hooks`, `mcpServers`, `permissionMode` or `initialPrompt`, which Claude Code ignores for plugin agents), and the omp catalog and its skills' text. Needs Bun 1.2.23 or later.
+
+`bun run check` runs this, all tests and the omp install check, as CI does. It needs `claude` and `omp` on PATH.
 
 ## Release Workflow (for maintainers)
 
@@ -434,7 +436,7 @@ This marketplace uses [semantic-release](https://semantic-release.gitbook.io/) w
 ### How It Works
 
 1. Create a branch and open a PR against `main`
-2. CI runs plugin validation on the PR ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml))
+2. CI runs `bun run check` on the PR ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml))
 3. Merge the PR to `main`
 4. Release workflow runs automatically ([`.github/workflows/release.yml`](./.github/workflows/release.yml))
 5. semantic-release bumps versions, updates CHANGELOG, creates GitHub release

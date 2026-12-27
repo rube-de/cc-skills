@@ -11,19 +11,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - run: bun scripts/validate-plugins.mjs
-      - run: bun test ./scripts
-      # The Status Line Dock's renderer is a shell script; claude plugin test can't spawn it.
-      - run: bun test plugins/mods-toolbox/renderer
-      - run: bun test plugins/jev-guard/tests
-      - run: bun test plugins/council/tests
-      - run: bun test plugins/dlc/tests
-
-  omp-install:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-      # Pinned so an omp release can't break this check; bump it by hand.
-      - run: bun add -g @oh-my-pi/pi-coding-agent@19.8.12
-      - run: bun scripts/check-omp-install.mjs
+      # Pinned so a Claude Code or omp release can't break this check; bump them by hand.
+      - run: bun add -g --trust @anthropic-ai/claude-code@2.1.357 @oh-my-pi/pi-coding-agent@19.8.12
+      - run: bun run check

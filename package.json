@@ -4,7 +4,9 @@
   "private": true,
   "description": "A curated collection of Claude Code plugins: multi-agent dev team, AI council code reviews, and project management",
   "scripts": {
-    "validate": "bun scripts/validate-plugins.mjs"
+    "validate": "bun scripts/validate-plugins.mjs",
+    "test": "bun test ./scripts plugins/council/tests plugins/dlc/tests plugins/jev-guard/tests plugins/mods-toolbox/renderer && claude plugin test plugins/mods-toolbox",
+    "check": "bun run validate && bun run test && bun scripts/check-omp-install.mjs"
   },
   "repository": {
     "type": "git",
