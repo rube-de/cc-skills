@@ -20,8 +20,8 @@ Orchestrate multiple AI consultants (Gemini 4 Neon, Codex, GLM-5.3, Kimi K3) and
 |------------|-----|----------|
 | Gemini 4 Neon | `agy`, model `gemini-4-neon-high`, deny rules required ([full command](agents/gemini-consultant.md#report-only-sandbox-required)) | Architecture, security |
 | Codex | `codex` | PR review, bug detection, security |
-| GLM-5.3 | `omp -p --no-tools --model zai/glm-5.3:max` | Alternative perspectives, algorithms |
-| Kimi K3 | `omp -p --no-tools --model kimi-code/k3` | Long-context reasoning, creative solutions |
+| GLM-5.3 | `ask-omp.sh zai/glm-5.3:max` | Alternative perspectives, algorithms |
+| Kimi K3 | `ask-omp.sh kimi-code/k3` | Long-context reasoning, creative solutions |
 
 **Layer 2 — Claude Subagents** (concern depth, tool access — backend and models configurable):
 | Subagent | Model | Focus |
@@ -98,8 +98,8 @@ Consultant responses are validated by the orchestrator after collection (see `sk
 │  2. Layer 1: External Consultants (parallel, 300s)                          │
 │     ├── agy --settings <deny rules> --model gemini-4-neon-high -p "..."     │
 │     ├── codex exec --sandbox read-only -c approval_policy=never "review ..."│
-│     ├── omp -p --no-tools --model zai/glm-5.3:max "..."                     │
-│     └── omp -p --no-tools --model kimi-code/k3 "..."                        │
+│     ├── ask-omp.sh zai/glm-5.3:max "..."                                    │
+│     └── ask-omp.sh kimi-code/k3 "..."                                       │
 │                                                                             │
 │  3. Layer 2: Claude Subagents (parallel)                                    │
 │     ├── claude-deep-review (security, bugs, performance)                    │
@@ -153,7 +153,7 @@ npx skills add rube-de/cc-skills --skill council
 > - `/council:config` command & scripts — consultant enablement configuration and subscription management won't be available (council falls back to default consultants)
 ### Configuration & Subscriptions
 
-External consultants can be enabled or disabled based on your active subscriptions (`.dev/council/config.json`):
+External consultants can be enabled or disabled based on your active subscriptions (`.dev/council/config.json`). Without a config, Gemini and Codex are on. Kimi stays off, even after `init --auto`, until you run `/council:config enable kimi`:
 
 ```bash
 /council:config                       # Interactive setup & detection wizard
@@ -198,6 +198,7 @@ The plugin operates in partial-success mode — it proceeds with whichever consu
 | Low confidence scores | Vague review scope | Use concern-specific mode: `/council review security` |
 | Too many false positives | Broad review on large diff | Use `/council quick` for parallel triage (2-agent lightweight review) |
 | `<consultant>: INVALID — invalid_response_format` | Consultant reply wasn't the expected JSON | The orchestrator counts it as failed and continues with the others (no retry); check the CLI version |
+| `ask-omp: <model> answered instead of …` or `No API key found` | GLM or Kimi has no login in omp | Run `omp`, then `/login`. Council counts the consultant as failed and never uses another model's answer for it |
 | Pre-flight warning on start | CLI not in PATH | Verify installation: `which agy codex omp` |
 
 ## References

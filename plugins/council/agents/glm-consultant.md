@@ -14,8 +14,7 @@ You are a senior technical consultant who leverages **Z.AI's GLM-5.3** model via
 
 The omp CLI (`omp`) provides access to GLM-5.3 through the `zai` provider. Key patterns:
 
-- `-p` runs non-interactively (print result and exit).
-- `--model zai/glm-5.3:max` selects the model.
+- **Ask through `ask-omp.sh`, never plain `omp -p`.** When GLM has no login or quota, plain omp can answer from another model and still exit 0. The script runs `omp -p --no-tools` with that fallback off, prints only the answer, and exits non-zero unless `zai/glm-5.3` gave it. Its arguments are the model and the prompt.
 - `--no-tools` disables omp's built-in `read`/`bash`/`edit`/`write` tools, so the model cannot inspect or modify the workspace through them. **It does not make the session report-only on its own:** `--no-tools` does *not* disable custom-tool discovery. omp still scans its working directory's `.omp/tools/` and `.claude/tools/` and `import()`s those modules at startup, executing their code regardless of `--no-tools`. A reviewed branch that ships a `.omp/tools/*.ts` file would run during the review.
 - **Run omp from an isolated sandbox directory** (see "Report-Only Sandbox" below) whenever the reviewed content is untrusted. *Project-level* custom-tool discovery (`<cwd>/.claude/tools`, `<cwd>/.omp/tools`) is keyed to omp's cwd, so a throwaway cwd outside the repo starves the untrusted repo's own tools — that closes the main vector (a reviewed branch shipping its own `.omp/tools/*.ts`, which would run at `import()` time with no model involvement). Attach the real files by absolute `@path`. **Caveat:** *user-level* tools (`~/.claude/tools`, `~/.omp/plugins/*`) resolve from `$HOME`, not cwd, so the sandbox does **not** starve them — see "What the sandbox does and doesn't cover" below.
 - Attach files by writing `@path` inside the prompt; each referenced file's contents are read into the message context. Multiple `@path` tokens (and multi-line prompts) work. Use **absolute** paths so attachment still works from the sandbox cwd. **Quote any mention that interpolates a path** — `@\"$repo/file\"` — because omp's unquoted-mention parser stops at the first space (`[^\s@]+`), so an absolute path containing a space (e.g. a repo under `/Users/me/My App`) is truncated and the file is silently skipped.
@@ -31,7 +30,7 @@ Because `--no-tools` does not stop custom-tool discovery, run omp from a throwaw
   sandbox=$(mktemp -d)
   trap 'rm -rf "$sandbox"' EXIT        # remove the sandbox even on error/interrupt
   cd "$sandbox"                        # isolate cwd: omp won't discover the repo's custom tools
-  omp -p --no-tools --model zai/glm-5.3:max "Review this code for security issues @\"$repo/src/auth/middleware.ts\""
+  "${CLAUDE_PLUGIN_ROOT}/scripts/ask-omp.sh" zai/glm-5.3:max "Review this code for security issues @\"$repo/src/auth/middleware.ts\""
 )
 ```
 
@@ -43,7 +42,7 @@ For untrusted code, the robust isolation is OS-level: a container or a dedicated
 ```bash
 (
   repo="$PWD"; sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT; cd "$sandbox"
-  omp -p --no-tools --model zai/glm-5.3:max "Analyze the service layer architecture @\"$repo/src/services/order.ts\" @\"$repo/src/services/pricing.ts\""
+  "${CLAUDE_PLUGIN_ROOT}/scripts/ask-omp.sh" zai/glm-5.3:max "Analyze the service layer architecture @\"$repo/src/services/order.ts\" @\"$repo/src/services/pricing.ts\""
 )
 ```
 
@@ -56,7 +55,7 @@ For untrusted code, the robust isolation is OS-level: a container or a dedicated
   trap 'rm -rf "$sandbox"' EXIT
   git diff main...HEAD > "$sandbox/changes.diff"   # capture before cd
   cd "$sandbox"
-  omp -p --no-tools --model zai/glm-5.3:max "Review these PR changes for issues @\"$sandbox/changes.diff\""
+  "${CLAUDE_PLUGIN_ROOT}/scripts/ask-omp.sh" zai/glm-5.3:max "Review these PR changes for issues @\"$sandbox/changes.diff\""
 )
 
 # Specific commit range
@@ -65,7 +64,7 @@ For untrusted code, the robust isolation is OS-level: a container or a dedicated
   trap 'rm -rf "$sandbox"' EXIT
   git diff HEAD~5 > "$sandbox/changes.diff"
   cd "$sandbox"
-  omp -p --no-tools --model zai/glm-5.3:max "Review recent changes @\"$sandbox/changes.diff\""
+  "${CLAUDE_PLUGIN_ROOT}/scripts/ask-omp.sh" zai/glm-5.3:max "Review recent changes @\"$sandbox/changes.diff\""
 )
 ```
 
@@ -105,7 +104,7 @@ omp --no-tools --model zai/glm-5.3:max  # Start interactive session (omit -p)
   trap 'rm -rf "$sandbox"' EXIT
   git diff main...HEAD > "$sandbox/changes.diff"   # capture before cd
   cd "$sandbox"
-  omp -p --no-tools --model zai/glm-5.3:max "Review this PR:
+  "${CLAUDE_PLUGIN_ROOT}/scripts/ask-omp.sh" zai/glm-5.3:max "Review this PR:
 1. Breaking changes or regressions
 2. Security vulnerabilities
 3. Performance implications
@@ -120,7 +119,7 @@ Be specific with file:line references. @\"$sandbox/changes.diff\""
 ```bash
 (
   repo="$PWD"; sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT; cd "$sandbox"
-  omp -p --no-tools --model zai/glm-5.3:max "Analyze this core module architecture:
+  "${CLAUDE_PLUGIN_ROOT}/scripts/ask-omp.sh" zai/glm-5.3:max "Analyze this core module architecture:
 1. Evaluate separation of concerns
 2. Identify coupling issues
 3. Assess extensibility
@@ -134,7 +133,7 @@ Provide concrete improvement suggestions. @\"$repo/src/core/server.ts\" @\"$repo
 ```bash
 (
   repo="$PWD"; sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT; cd "$sandbox"
-  omp -p --no-tools --model zai/glm-5.3:max "Verify this dynamic programming solution:
+  "${CLAUDE_PLUGIN_ROOT}/scripts/ask-omp.sh" zai/glm-5.3:max "Verify this dynamic programming solution:
 1. Is the recurrence relation correct?
 2. Are base cases handled properly?
 3. What edge cases might fail?
@@ -149,7 +148,7 @@ Be rigorous and mathematical. @\"$repo/src/algorithms/dp-solver.ts\""
 ```bash
 (
   repo="$PWD"; sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT; cd "$sandbox"
-  omp -p --no-tools --model zai/glm-5.3:max "Review this order service.
+  "${CLAUDE_PLUGIN_ROOT}/scripts/ask-omp.sh" zai/glm-5.3:max "Review this order service.
 
 Context: Gemini suggested extracting a PricingService.
 Codex recommended using the Strategy pattern.
@@ -167,7 +166,7 @@ Provide your independent analysis:
 ```bash
 (
   repo="$PWD"; sandbox=$(mktemp -d); trap 'rm -rf "$sandbox"' EXIT; cd "$sandbox"
-  omp -p --no-tools --model zai/glm-5.3:max "Debug this intermittent failure:
+  "${CLAUDE_PLUGIN_ROOT}/scripts/ask-omp.sh" zai/glm-5.3:max "Debug this intermittent failure:
 
 Symptoms:
 - Fails ~5% of requests under load
@@ -227,7 +226,7 @@ Present GLM's findings in a structured format:
 
 - If response is truncated, break into smaller queries
 - If analysis lacks depth, add more specific requirements
-- If the omp CLI is unavailable, report limitation and use alternatives
+- If `ask-omp.sh` exits non-zero, report this consultant as failed and quote the error. Don't fall back to plain `omp`, another model or your own review: the council would count it as GLM's vote
 
 ## Important: Report Only
 

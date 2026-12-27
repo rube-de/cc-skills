@@ -85,6 +85,28 @@ test("check-cli: glm enabled still needs omp, gemini alone does not", () => {
   expect(r.out).toContain("omp");
 });
 
+// Headers as `omp usage` prints them; a login that expired stays listed with 0 accounts.
+const ompUsage = (glm, kimi) => stub("omp", `echo "Kimi Code (China) — ${kimi}"; echo "  ✗ abc — disabled 61d ago"; echo "Z.AI (API Key) — ${glm}"`);
+
+test("detect: a provider omp lists with 0 accounts is not signed in", () => {
+  ompUsage("1 account", "0 accounts");
+  const detected = JSON.parse(run("detect", "--json").out);
+  expect(detected.glm.auth).toBe(true);
+  expect(detected.kimi.auth).toBe(false);
+  ompUsage("0 accounts", "10 accounts");
+  const swapped = JSON.parse(run("detect", "--json").out);
+  expect(swapped.glm.auth).toBe(false);
+  expect(swapped.kimi.auth).toBe(true);
+});
+
+test("init --auto leaves kimi off even when it is signed in; write turns it on", () => {
+  ompUsage("1 account", "1 account");
+  expect(run("init", "--auto").code).toBe(0);
+  expect(run("get-enabled").out).toBe("glm\n");
+  expect(run("write", "kimi", "true").code).toBe(0);
+  expect(run("get-available").out).toBe("glm kimi\n");
+});
+
 test("get-timeout: defaults to 300s and rejects 0", () => {
   expect(run("get-timeout").out).toBe("300\n");
   expect(run("set-timeout", "0").code).not.toBe(0);

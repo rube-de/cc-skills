@@ -321,7 +321,10 @@ if (!existsSync(ompCatalogFile)) {
     for (const command of markdown(join(pluginDir, "commands"))) checkQuestionTool(command.relPath, [command]);
 
     const skillsDir = join(pluginDir, "skills");
-    for (const skill of existsSync(skillsDir) ? readdirSync(skillsDir) : []) {
+    const skillDirs = existsSync(skillsDir)
+      ? readdirSync(skillsDir).filter((d) => statSync(join(skillsDir, d), { throwIfNoEntry: false })?.isDirectory())
+      : [];
+    for (const skill of skillDirs) {
       const files = markdown(join(skillsDir, skill));
       checkQuestionTool(relative(rootDir, join(skillsDir, skill)), files);
       const main = files.find(({ relPath }) => relPath.endsWith(join(skill, "SKILL.md")));
@@ -333,6 +336,7 @@ if (!existsSync(ompCatalogFile)) {
         ompTextErrors.push(`${main.relPath}: say what to do when CLAUDE_PLUGIN_ROOT isn't expanded (write it without \${…})`);
       }
 
+      // shortcut: one line with omp's name clears every agent in the file; check each agent if one slips through.
       for (const { relPath, text } of files) {
         const prefixed = agents.find((agent) => text.includes(`${name}:${agent}`));
         const givesBareName = text
