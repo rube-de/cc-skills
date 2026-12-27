@@ -160,6 +160,11 @@ describe("validate-plugins.mjs omp skill text check", () => {
     expect(stdout).toContain("plugins/demo/skills/run: omp has no AskUserQuestion");
   });
 
+  test("fails when omp's `ask` is only mentioned on an unrelated line", () => {
+    const body = "Ask with `AskUserQuestion`.\n\nOn omp, never `ask` twice.";
+    expect(validate(skillFixture(body)).stdout).toContain("plugins/demo/skills/run: omp has no AskUserQuestion");
+  });
+
   test("passes when a linked file names omp's question tool, or only allowed-tools lists AskUserQuestion", () => {
     const both = "Ask with `AskUserQuestion` (Claude Code) or `ask` (omp).";
     const dir = skillFixture("`AskUserQuestion` routing is in WORKFLOWS.md.", both);

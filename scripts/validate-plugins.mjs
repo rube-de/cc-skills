@@ -313,7 +313,7 @@ if (!existsSync(ompCatalogFile)) {
       const lines = files.flatMap(({ text }) => text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "").split("\n"));
       if (
         lines.some((line) => line.includes("AskUserQuestion")) &&
-        !lines.some((line) => /\bomp\b/.test(line) && line.includes("`ask`"))
+        !lines.some((line) => /\bomp\b/.test(line) && line.includes("AskUserQuestion") && line.includes("`ask`"))
       ) {
         ompTextErrors.push(`${path}: omp has no AskUserQuestion; write "\`AskUserQuestion\` (Claude Code) or \`ask\` (omp)"`);
       }
